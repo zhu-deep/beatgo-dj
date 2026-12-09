@@ -17489,6 +17489,16 @@ window.__DJ = {
    用户什么时候点「展示」，都是零等待。
    音频文件本身一个字节都没改：音质、采样率、声道数全部原样。 */
 (function () {
+  /* ===== 改为按需加载 =====
+     原来页面一打开就预取两首共 36MB 的歌。
+     本地没问题，但放到 GitHub Pages 这类慢速静态托管上，
+     首屏要等 30 秒才响应，展示模式更是一直起不来。
+
+     现在：只有「本地服务器」（127.0.0.1 / localhost）才预取，
+     远方托管一律等用户真的点「展示」或载入内置曲时才下载那一首。
+     这样首屏不再背 36MB 流量，打开就是秒开。 */
+  const isLocal = /^(127\.0\.0\.1|localhost|\[::1\])$/.test(location.hostname);
+  if (!isLocal) return;
   const warm = function () {
     try { DemoShow.prefetch(); } catch (e) {}
   };
