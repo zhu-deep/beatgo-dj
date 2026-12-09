@@ -2,11 +2,11 @@
 node_modules/
 package-lock.json
 
-# 教学曲音频（体积大，本地保留即可）
-demo/*.mp3
-demo/*.wav
-demo/*.m4a
-demo/*.ogg
+# 教学曲音频已上传（56MB），如日后需瘦身可重新启用下面几行
+# demo/*.mp3
+# demo/*.wav
+# demo/*.m4a
+# demo/*.ogg
 
 # 临时测试文件
 _t_*.mjs
