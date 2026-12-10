@@ -237,6 +237,229 @@ body::after {
   border-color: rgba(255, 90, 110, .45); color: #ff8a9e;
 }
 .like-btn:active { transform: scale(.95); }
+
+/* ===== 功能介绍按钮 + 抽屉 ===== */
+
+/* ===== 搓碟窗口（点 SCRATCH 亮灯后弹出）===== */
+#scrWin{
+  /* 必须挂在 body 上：机身在 #stage 里，z-index 出不来（踩过这个坑） */
+  position: fixed; z-index: 8450; display: none;
+  width: 296px; border-radius: 12px; overflow: hidden;
+  background: rgba(12,16,26,.93);
+  border: 1px solid rgba(127,176,255,.34);
+  box-shadow: 0 10px 34px rgba(0,0,0,.55), 0 0 0 1px rgba(0,0,0,.5) inset;
+  touch-action: none; user-select: none;
+}
+#scrWin.on{ display: block; }
+#scrWin.dragging{ cursor: grabbing; }
+#scrWinHead{
+  display: flex; align-items: center; gap: 6px;
+  height: 24px; padding: 0 8px; cursor: grab;
+  background: rgba(127,176,255,.10);
+  border-bottom: 1px solid rgba(127,176,255,.18);
+  font-size: 10px; letter-spacing: .5px; color: #9fc2ff;
+}
+#scrWinHead b{ font-weight: 500; }
+#scrWinHead .sw-hint{ margin-left: auto; font-size: 9px; color: #7d8bab; letter-spacing: 0; }
+#scrWinBody{ position: relative; padding: 6px 6px 8px; }
+#scrWinWave{
+  display: block; width: 100%; height: 84px; border-radius: 7px;
+  background: rgba(0,0,0,.34); border: 1px solid rgba(255,255,255,.055);
+  cursor: crosshair;
+}
+#scrWinFoot{
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 0 8px 7px; font-size: 9.5px; color: #7d8bab; letter-spacing: .3px;
+}
+#scrWinFoot .sw-k{ color: #9fc2ff; }
+
+/* ===== 双轨叠加波形浮层（对拍视图）=====
+   A 上 B 下，叠在同一根时间轴上，共用播放参考线，各画各的拍格。
+   真机（Pioneer 双盘 / rekordbox 上下并排）就是把两路波形叠一起用眼睛对拍。 */
+#beatStack{
+  position: fixed; z-index: 8440; display: none;
+  width: 1000px; border-radius: 12px; overflow: hidden;
+  background: rgba(12,16,26,.94);
+  border: 1px solid rgba(127,176,255,.34);
+  box-shadow: 0 10px 34px rgba(0,0,0,.55), 0 0 0 1px rgba(0,0,0,.5) inset;
+  touch-action: none; user-select: none;
+}
+#beatStack.on{ display: block; }
+#beatStack.dragging{ cursor: grabbing; }
+#beatStackHead{
+  display: flex; align-items: center; gap: 6px;
+  height: 24px; padding: 0 8px; cursor: grab;
+  background: rgba(127,176,255,.10);
+  border-bottom: 1px solid rgba(127,176,255,.18);
+  font-size: 10px; letter-spacing: .5px; color: #9fc2ff;
+}
+#beatStackHead b{ font-weight: 500; }
+#beatStackHead .sw-hint{ margin-left: auto; font-size: 9px; color: #7d8bab; letter-spacing: 0; }
+/* 顶部信息栏：左边 A 的 BPM/KEY，中间相位表读数，右边 B 的 BPM/KEY */
+#beatStackInfo{
+  display: flex; align-items: center; gap: 8px;
+  height: 26px; padding: 0 8px;
+  background: rgba(0,0,0,.30);
+  border-bottom: 1px solid rgba(255,255,255,.05);
+  font-size: 10px; letter-spacing: .3px;
+}
+.bi-deck{ display: flex; align-items: center; gap: 5px; flex: 0 0 auto; }
+.bi-deck.bi-b{ margin-left: auto; }
+.bi-tag{
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 15px; height: 15px; border-radius: 3px;
+  font-size: 9px; font-weight: 700; color: #07121f;
+}
+.bi-a .bi-tag{ background: #ff9c3c; }
+.bi-b .bi-tag{ background: #38b4ff; }
+.bi-bpm{ color: #dbe6ff; font-weight: 600; font-variant-numeric: tabular-nums; }
+.bi-key{ color: #8fa4cc; }
+.bi-key.est{ font-style: italic; }
+.bi-key.match{ color: #7effb8; }
+.bi-key.clash{ color: #ff8b8b; }
+.bi-phase{
+  flex: 1 1 auto; display: flex; align-items: center; justify-content: center; gap: 6px;
+}
+.bi-pm-lab{ font-size: 9px; color: #6b7793; letter-spacing: .1em; }
+.bi-pm-val{ font-variant-numeric: tabular-nums; font-weight: 600; color: #9fc2ff; min-width: 54px; text-align: center; }
+.bi-pm-val.good{ color: #7effb8; }
+.bi-pm-val.bad{ color: #ffb060; }
+#beatStackBody{ position: relative; padding: 6px 6px 8px; }
+#beatStackWave{
+  display: block; width: 100%; height: 120px; border-radius: 7px;
+  background: rgba(0,0,0,.34); border: 1px solid rgba(255,255,255,.055);
+  cursor: crosshair; touch-action: none;
+}
+#beatStackResize{
+  position: absolute; right: 0; bottom: 0; width: 16px; height: 16px;
+  cursor: nwse-resize; z-index: 3;
+  background: linear-gradient(135deg, transparent 50%, rgba(127,176,255,.5) 50%);
+}
+#beatStackFoot{
+  display: flex; justify-content: space-between; align-items: center; gap: 6px;
+  padding: 0 8px 7px; font-size: 9.5px; color: #7d8bab; letter-spacing: .3px;
+}
+#beatStackSync{
+  background: rgba(127,176,255,.14); border: 1px solid rgba(127,176,255,.4);
+  color: #bfd7ff; border-radius: 6px; padding: 2px 9px; font-size: 10px;
+  cursor: pointer; letter-spacing: .5px; line-height: 16px;
+}
+#beatStackSync:hover{ background: rgba(127,176,255,.28); color: #fff; }
+#beatStackSync.synced{ color: #7effb8; border-color: rgba(126,255,184,.5); }
+#beatStackHeadPos{
+  background: transparent; border: 1px solid rgba(255,255,255,.16);
+  color: #8a97b5; border-radius: 6px; padding: 2px 8px; font-size: 10px;
+  cursor: pointer; line-height: 16px;
+}
+#beatStackHeadPos:hover{ color: #bfd7ff; border-color: rgba(127,176,255,.4); }
+/* 相位对齐读数：放在「播放头 20%」右边的底部条上 */
+#beatStackFoot .bs-phase{
+  color: #9fc2ff; font-weight: 600; font-variant-numeric: tabular-nums;
+  padding: 2px 7px; border-radius: 5px; background: rgba(255,255,255,.045);
+  border: 1px solid rgba(255,255,255,.08); letter-spacing: .2px;
+}
+#beatStackFoot .bs-k{ color: #9fc2ff; margin-left: 4px; }
+#beatStackFoot .bs-legend{ color: #6d7a9c; }
+/* 小节 A/B 微调组：推到最右边固定，不受左侧相位读数宽度变化影响 */
+.bs-grid{ display: inline-flex; align-items: center; gap: 4px; margin-left: auto; flex: 0 0 auto; }
+.bs-grid-lab{ color: #6b7793; font-size: 9px; letter-spacing: .04em; }
+.bs-grid-btn{
+  background: rgba(255,220,120,.07); border: 1px solid rgba(255,210,120,.28);
+  color: #d8c18a; border-radius: 4px; padding: 2px 4px; font-size: 9px;
+  cursor: pointer; line-height: 14px; font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+}
+.bs-grid-btn:hover{ background: rgba(255,220,120,.16); color: #ffe6a8; border-color: rgba(255,210,120,.5); }
+.bs-grid-btn:active{ background: rgba(255,220,120,.28); }
+
+/* ===== 展示模式锁定：盖住面板，防误触打断演示 ===== */
+.demo-lock{
+  /* 只盖住机身面板 #panel 的实际范围（JS 动态计算），
+     顶栏、解说模块都在这块之外，所以它们天然可点、可拖。 */
+  position: fixed; z-index: 8500; cursor: default;
+  background: transparent; display: none;
+}
+/* 锁定期间：解说模块浮到遮罩之上，保持可拖动、可展开 */
+#demoSub.demo-above{ z-index: 8601 !important; }
+.demo-lock.on{ display: block; }
+/* 锁定期间：解说模块浮到遮罩之上，保持可拖动、可展开 */
+#demoSub.demo-above{ z-index: 8600 !important; }
+.demo-lock-tag{
+  position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%);
+  z-index: 8501; padding: 7px 16px; border-radius: 16px;
+  background: rgba(12,16,28,.86); border: 1px solid rgba(255,158,64,.42);
+  color: #ffb877; font-size: 11.5px; letter-spacing: .3px;
+  pointer-events: none; display: none; white-space: nowrap;
+  box-shadow: 0 4px 18px rgba(0,0,0,.45);
+}
+.demo-lock-tag.on{ display: block; }
+
+.guide-btn{
+  flex: 0 0 auto; width: 26px; height: 26px; margin-left: 4px;
+  display: inline-flex; align-items: center; justify-content: center;
+  border: 1px solid rgba(255,255,255,.14); border-radius: 50%;
+  background: rgba(255,255,255,.04); cursor: pointer;
+  font: inherit; font-size: 14px; font-weight: 700; color: #93a2c2;
+  transition: background .16s, border-color .16s, color .16s, transform .12s;
+  user-select: none; -webkit-tap-highlight-color: transparent;
+}
+.guide-btn:hover{ background: rgba(255,158,64,.12); border-color: rgba(255,158,64,.55); color: #ff9e40; }
+.guide-btn:active{ transform: scale(.92); }
+.guide-mask{
+  position: fixed; inset: 0; background: rgba(6,9,18,.66);
+  opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 9000;
+}
+.guide-mask.show{ opacity: 1; pointer-events: auto; }
+.guide-panel{
+  position: fixed; top: 0; right: 0; width: 420px; max-width: 92vw; height: 100%;
+  background: #12182a; border-left: 1px solid rgba(255,255,255,.10);
+  box-shadow: -12px 0 40px rgba(0,0,0,.5);
+  transform: translateX(105%); transition: transform .26s cubic-bezier(.4,0,.2,1);
+  z-index: 9001; display: flex; flex-direction: column;
+  font-size: 12px; color: #c6d0e4;
+}
+.guide-panel.show{ transform: translateX(0); }
+.guide-head{
+  flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between;
+  padding: 14px 18px; border-bottom: 1px solid rgba(255,255,255,.09);
+}
+.guide-head h3{
+  margin: 0; font-size: 14px; font-weight: 700; color: #ff9e40; letter-spacing: .5px;
+}
+.guide-close{
+  width: 26px; height: 26px; border: none; border-radius: 50%;
+  background: rgba(255,255,255,.06); color: #93a2c2; cursor: pointer;
+  font-size: 15px; line-height: 1; display: flex; align-items: center; justify-content: center;
+}
+.guide-close:hover{ background: rgba(255,90,110,.18); color: #ff8a9e; }
+.guide-body{
+  flex: 1 1 auto; overflow-y: auto; padding: 6px 18px 24px;
+}
+.guide-sec{ margin-top: 18px; }
+.guide-sec h4{
+  margin: 0 0 8px; font-size: 12px; font-weight: 700; color: #ffffff;
+  padding-left: 8px; border-left: 3px solid #ff9e40; line-height: 1.5;
+}
+.guide-sec.key h4{ border-left-color: #ff4b5c; }
+.guide-sec.tip h4{ border-left-color: #4ae6ff; }
+.guide-item{ margin: 0 0 9px; line-height: 1.68; }
+.guide-item b{ color: #e8eeff; }
+.guide-k{
+  display: inline-block; min-width: 18px; padding: 1px 6px; margin: 0 2px;
+  background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.16);
+  border-radius: 4px; font-family: ui-monospace, Consolas, monospace;
+  font-size: 11px; color: #ffd9a8; text-align: center;
+}
+.guide-note{
+  margin: 10px 0 0; padding: 8px 10px; background: rgba(255,158,64,.08);
+  border-left: 3px solid rgba(255,158,64,.55); border-radius: 3px;
+  font-size: 11.5px; line-height: 1.65; color: #d8c4a8;
+}
+.guide-foot{
+  flex: 0 0 auto; padding: 10px 18px; border-top: 1px solid rgba(255,255,255,.08);
+  font-size: 11px; color: #6b7899; text-align: center;
+}
+
 /* 主爱心：用 SVG path 画，形状比字体符号饱满圆润得多 */
 .like-heart {
   width: 19px; height: 19px; flex: 0 0 19px;
@@ -332,7 +555,7 @@ body::after {
    相对爱心按钮居中定位：箭头永远精准指向爱心。
    首次进页面 2 秒后弹出，点爱心或点关闭后消失，localStorage 记住。 */
 .like-wrap { position: relative; flex: 0 0 auto; display: inline-flex; }
-#topBar { position: relative; }
+#topBar { position: relative; z-index: 8600; }
 .like-tip[hidden] { display: none !important; }
 /* 外层：只负责定位 + 上下浮动 */
 .like-tip {
@@ -584,6 +807,10 @@ body::after {
 #demoSub.has-info .ds-info { display: block; }
 #demoSub .ds-info .ds-tag { margin-top: 0; margin-left: 0; margin-right: 0; }
 /* 标题独占一行，前面带三角；hover 时整条变亮，明确「可以点」 */
+#demoSub .ds-info-sign {
+  margin-top: 10px; text-align: right;
+  font-size: 11.5px; color: #8fa0c4; letter-spacing: .3px;
+}
 #demoSub .ds-info-title {
   margin-top: 6px; font-size: 12px; font-weight: 700; color: #f0d3a8;
   cursor: pointer; display: flex; align-items: center; gap: 5px;
@@ -1552,16 +1779,26 @@ body::after {
 .jog.grabbed .ta-move { transform: rotate(-7deg); }
 /* 臂影投在唱片上，让唱臂不像浮在空中 */
 .ta-shadow { stroke: rgba(0, 0, 0, .55); stroke-width: 7; stroke-linecap: round; fill: none; }
-/* 左上角外侧的 SEARCH 弧形箭头标记（仅显示，暂未开放） */
+/* 左上角 SCRATCH 按钮（沿用原 SEARCH 标记的位置）：点一下亮灯进入搓碟 */
 .jog-search {
   position: absolute; left: 4px; top: 2px; width: 62px;
-  text-align: center; pointer-events: none;
+  text-align: center; pointer-events: auto; cursor: pointer;
+  background: none; border: 1px solid transparent; border-radius: 7px;
+  padding: 2px 0 1px; display: block; -webkit-tap-highlight-color: transparent;
+}
+.jog-search:hover { border-color: rgba(127,176,255,.35); }
+.jog-search.lit {
+  border-color: var(--c-shift);
+  background: rgba(127,176,255,.13);
+  box-shadow: 0 0 10px rgba(127,176,255,.45);
 }
 .jog-search svg { display: block; margin: 0 auto; }
 .jog-search .js-t {
   display: block; font-size: 8px; line-height: 10px; color: var(--c-shift);
   letter-spacing: .5px; text-shadow: 0 0 7px rgba(127, 176, 255, .8);
+  opacity: .58;
 }
+.jog-search.lit .js-t { opacity: 1; }
 .shift-btn {
   position: absolute; left: 4px; bottom: 4px;
   width: 64px; height: 30px; font-size: 10px; font-weight: 700; border-radius: 8px;
@@ -2217,6 +2454,21 @@ body.fx-assign .pad:nth-child(even) { animation-delay: .14s; }
    横推子长度参照 DDJ-FLX4 比例：机身 482mm 宽，crossfader 行程区约占机身 1/4，
    故这里取 120px（约占混音区 340px 的 1/3），左右各留 A / B 标识 */
 .mix-xf { height: 44px; flex: 0 0 44px; display: flex; align-items: center; justify-content: center; gap: 10px; }
+/* 交叉推子曲线切换：三个小按钮，选中的一个高亮 */
+.xf-curve-row { height: 26px; flex: 0 0 26px; display: flex; align-items: center; justify-content: center; gap: 5px; }
+.xf-curve-lab { font-size: 9px; letter-spacing: .08em; color: #6b7793; margin-right: 2px; }
+.xf-curve-btn {
+  font: inherit; font-size: 9px; letter-spacing: .04em; line-height: 1;
+  padding: 4px 7px; border-radius: 5px; cursor: pointer;
+  color: #7c89a8; background: rgba(255,255,255,.04);
+  border: 1px solid rgba(140,165,215,.18); transition: all .15s;
+}
+.xf-curve-btn:hover { color: #b9c9e8; border-color: rgba(140,165,215,.38); }
+.xf-curve-btn.active {
+  color: #0b1220; font-weight: 700;
+  background: #8fb8ff; border-color: #a8caff;
+  box-shadow: 0 0 10px rgba(140,180,255,.5);
+}
 #crossfader { width: 120px; }
 
 /* ===================== 悬停浮层（仅悬停显示，四行说明） ===================== */
@@ -2327,6 +2579,32 @@ body.fx-assign .pad:nth-child(even) { animation-delay: .14s; }
 }
 .raised.soft-orange:hover { filter: brightness(1.15); box-shadow: inset 0 -2px 4px rgba(0,0,0,.6), 0 3px 6px rgba(0,0,0,.5), 0 0 12px rgba(255, 138, 31, .4); }
 .raised.soft-orange:active { filter: brightness(1.6); }
+/* SYNC 同步态亮灯：常亮蓝（真机 SYNC 常亮 = 同步中） */
+.raised.soft-orange.lit {
+  color: #7effb8; border-color: rgba(126, 255, 184, .6);
+  box-shadow: inset 0 -2px 4px rgba(0, 0, 0, .55), 0 0 14px rgba(126, 255, 184, .55), 0 0 0 1px rgba(126, 255, 184, .3);
+  filter: brightness(1.15);
+}
+/* MASTER 按钮：未点亮是暗橙，点亮（主台）是琥珀常亮 */
+.raised.master-btn {
+  color: #8a7350; border-color: rgba(255, 180, 80, .25);
+}
+.raised.master-btn:hover { filter: brightness(1.2); color: #ffc870; }
+.raised.master-btn.master-on {
+  color: #ffd27a; border-color: rgba(255, 200, 90, .75);
+  box-shadow: inset 0 -2px 4px rgba(0,0,0,.5), 0 0 16px rgba(255, 186, 60, .7), 0 0 0 1px rgba(255, 200, 90, .4);
+  filter: brightness(1.2);
+}
+/* SLIP 按钮：未开暗青，开启亮青常亮 */
+.raised.slip-btn {
+  color: #5b7a80; border-color: rgba(120, 220, 230, .25);
+}
+.raised.slip-btn:hover { filter: brightness(1.2); color: #8fe8f0; }
+.raised.slip-btn.slip-on {
+  color: #a0f4ff; border-color: rgba(140, 235, 245, .75);
+  box-shadow: inset 0 -2px 4px rgba(0,0,0,.5), 0 0 16px rgba(120, 220, 240, .7), 0 0 0 1px rgba(140, 235, 245, .4);
+  filter: brightness(1.2);
+}
 
 /* ===================== 循环区（高 64px） =====================
    参照 FLX4 真机：橙色大圆钮（IN / OUT / BEAT SYNC）明显大于黑色小圆钮
@@ -2373,16 +2651,26 @@ body.fx-assign .pad:nth-child(even) { animation-delay: .14s; }
 /* ===================== 转盘区（高 280px，转盘直径 264 居中，SHIFT 在左下角） ===================== */
 /* 唱片几乎铺满整个唱盘（244px），只留 12px 的橡胶底座——这是真机的比例 */
 .jog-disc { inset: 12px; }
-/* 左上角外侧的 SEARCH 弧形箭头标记（仅显示，暂未开放） */
+/* 左上角 SCRATCH 按钮（沿用原 SEARCH 标记的位置）：点一下亮灯进入搓碟 */
 .jog-search {
   position: absolute; left: 6px; top: 2px; width: 62px;
-  text-align: center; pointer-events: none;
+  text-align: center; pointer-events: auto; cursor: pointer;
+  background: none; border: 1px solid transparent; border-radius: 7px;
+  padding: 2px 0 1px; display: block; -webkit-tap-highlight-color: transparent;
+}
+.jog-search:hover { border-color: rgba(127,176,255,.35); }
+.jog-search.lit {
+  border-color: var(--c-shift);
+  background: rgba(127,176,255,.13);
+  box-shadow: 0 0 10px rgba(127,176,255,.45);
 }
 .jog-search svg { display: block; margin: 0 auto; }
 .jog-search .js-t {
   display: block; font-size: 8px; line-height: 10px; color: var(--c-shift);
   letter-spacing: .5px; text-shadow: 0 0 7px rgba(127, 176, 255, .8);
+  opacity: .58;
 }
+.jog-search.lit .js-t { opacity: 1; }
 
 /* ===================== 底部操作区：模式按钮行 34px + 打击垫 116px ===================== */
 .deck-bottom { min-height: 160px; align-items: flex-start; }
@@ -2912,6 +3200,10 @@ body.fx-assign .pad:nth-child(even) { animation-delay: .14s; }
         </div>
       </div>
     </div>
+    <!-- 功能介绍：爱心右边的 ? 按钮，点开一屏速查手册 -->
+    <button id="btnGuide" class="guide-btn" title="功能介绍：所有按钮和快捷键速查（F1）">?</button>
+    <!-- 对拍视图：点开上下叠加的双轨波形浮层，可拖动、带一键 SYNC -->
+    <button id="btnBeatStack" class="guide-btn" title="对拍双轨波形：A/B 上下叠加 + 一键 SYNC 吸附对拍">⌁</button>
     <div id="levelTitle" data-page-node-id="FhZ1fBhxq4BGAmcQ2Gn2vX">第 1 关 · 基本操作 · 第 1 小关</div>
     <div id="phaseMini" title="两台之间的拍点相位差（A 相对 B）" data-page-node-id="wAbODiSNe6XiEWwFdq2VP5">相位 <b id="phaseMiniVal" data-page-node-id="cGyMpJUfMyDVm58bo9DQTI">--</b></div>
     <div class="top-actions" data-page-node-id="W0AcT1QVTKgZPc3Pw1AMyd">
@@ -2926,23 +3218,6 @@ body.fx-assign .pad:nth-child(even) { animation-delay: .14s; }
     </div>
   </header>
 
-  <!-- 功能展示字幕：固定在浏览器窗口底部，不随机身缩放
-       双轨：上半区=操作解说（跟音乐步骤走），下半区=产品介绍（独立节奏） -->
-  <div id="demoSub" role="status" aria-live="polite">
-    <div class="ds-top" id="demoSubHead">
-      <span class="ds-num">准备</span><span class="ds-title">功能展示</span>
-      <span class="ds-grip">⠿ 拖动可移动<button class="ds-fold" id="demoSubFold">收起</button></span>
-    </div>
-    <div class="ds-tag">操作解说</div>
-    <div class="ds-text"></div>
-    <div class="ds-bar"><i></i></div>
-    <div class="ds-info">
-      <div class="ds-tag alt">产品介绍</div>
-      <div class="ds-info-title"></div>
-      <div class="ds-info-text"></div>
-    </div>
-    <div class="ds-stop">演示中 · 顶栏「功能展示」或按 Esc 可随时停止</div>
-  </div>
 
   <!-- 机身：高 656px，内边距 8px，内容 1232×640，三列 440 | 340 | 440 -->
   <div id="panel" data-page-node-id="mZ0poTgi5AOJYQTpCwO9Co">
@@ -3115,6 +3390,13 @@ body.fx-assign .pad:nth-child(even) { animation-delay: .14s; }
         <span class="cross-letter" id="crossA" data-page-node-id="K1vOCVphBzy4eBQgML9G1u">A</span>
         <input id="crossfader" type="range" min="0" max="100" step="1" value="50" data-page-node-id="Tuag94l5yTWDUHGXGu6PSF">
         <span class="cross-letter" id="crossB" data-page-node-id="yqX6KXMTagV7blULJ7LZZT">B</span>
+      </div>
+      <!-- 交叉推子曲线：SHARP / CONSTANT / SMOOTH（真机三种曲线） -->
+      <div class="xf-curve-row" data-page-node-id="xfcurverow">
+        <span class="xf-curve-lab">CURVE</span>
+        <button id="xf-curve-sharp" class="xf-curve-btn" data-curve="sharp">SHARP</button>
+        <button id="xf-curve-constant" class="xf-curve-btn active" data-curve="constant">CONST</button>
+        <button id="xf-curve-smooth" class="xf-curve-btn" data-curve="smooth">SMOOTH</button>
       </div>
     </section>
 
@@ -3433,6 +3715,10 @@ DECK_IDS.forEach(function (p) {
   dkey(p + '-cueloop-prev', isA ? 'V' : '.', n + ' CUE / LOOP 左', '循环长度减半', 'active');
   dkey(p + '-cueloop-next', isA ? 'B' : '/', n + ' CUE / LOOP 右', '循环长度加倍', 'active');
   dkey(p + '-sync', isA ? '`' : "'", n + ' BEAT SYNC', '一键对齐另一侧 BPM', 'active');
+  /* MASTER 按钮（无热键，key 用 '—' 占位）：点击设为主台 */
+  dkey(p + '-master', '—', n + ' MASTER', '设为主台（另一台 SYNC 跟随它）', 'active');
+  /* SLIP 滑移按钮：开/关幽灵播放头 */
+  dkey(p + '-slip', '—', n + ' SLIP', '滑移模式：打 LOOP/搓碟时整体进度不停', 'active');
   dkey(p + '-shift', isA ? '左 Shift' : '右 Shift', n + ' SHIFT', '启用副功能', 'active');
   dkey(p + '-display', '—', n + ' 显示屏', '曲目、时间与 BPM 显示', 'active', 'display');
   dkey(p + '-title', '—', n + ' 曲目名', '当前曲目名称', 'active', 'display');
@@ -3445,7 +3731,7 @@ DECK_IDS.forEach(function (p) {
   dkey(p + '-jog', '—', n + ' 转盘', '搓碟 / 逐帧搜索', 'active');
   dkey(p + '-jog-disc', '—', n + ' 唱片', '黑胶唱片盘面与中心标签', 'active', 'display');
   dkey(p + '-tonearm', '—', n + ' 唱臂', '播放时唱针落到音槽上', 'active', 'display');
-  dkey(p + '-jog-search', '—', n + ' SEARCH', 'SHIFT + 转盘：快速搜索', 'active', 'display');
+  dkey(p + '-jog-search', 'E / F', n + ' SCRATCH', '点一下亮灯：右手甩窗口驱动横推，左手 E / F 搓盘', 'active');
   dkey(p + '-cue', isA ? 'T' : 'Y', n + ' CUE', '跳回 CUE 点；双击设点', 'active');
   dkey(p + '-play', isA ? '空格' : 'Enter', n + ' 播放 / 暂停', '开始或暂停播放', 'active');
   dkey(p + '-pitch', 'PageUp / PageDown', n + ' 音调推子', '调整播放速度 ±8%', 'active', 'fader');
@@ -3478,69 +3764,71 @@ function tip(id, name, k1, k2, role, use, how, shift, state) {
   };
 }
 /* 顶部 */
-tip('btnRestart', '重新开始', 'Alt+R', '', '', '想把这关从头再来一遍', '点一下，或者按 Alt+R', '', '可用');
-tip('btnDemo', '展示模式', 'D', '', '', '第一次用、想看看完整接歌是什么样', '点一下开始，底下会一步步讲解；再点一下或者按 Esc 停下', '', '可用');
-tip('modeLearn', '教学模式', 'L', '', '', '想跟着关卡一步步学、每步都有对错提示', '点一下就切过去，从上次过的那关接着练', '', '可用');
-tip('modeFree', '自由模式', 'F', '', '', '关卡练完了、只想随便放两首歌玩', '点一下就切过去，怎么按都不会判错', '', '可用');
-tip('levelTitle', '关卡名', '', '', '', '看现在是第几关、还差多少', '直接看，不用点', '', '可用');
+tip('btnRestart', '重新开始', 'Alt+R', '想把这一关从头再练一遍的时候', '', '想把这关从头再来一遍', '点一下，或者按 Alt+R', '', '可用');
+tip('btnDemo', '展示模式', 'D', '第一次看、想知道完整接歌是什么样子', '', '第一次用、想看看完整接歌是什么样', '点一下开始，底下会一步步讲解；再点一下或者按 Esc 停下', '', '可用');
+tip('modeLearn', '教学模式', 'L', '想跟着关卡一步步学、每步有对错判断', '', '想跟着关卡一步步学、每步都有对错提示', '点一下就切过去，从上次过的那关接着练', '', '可用');
+tip('modeFree', '自由模式', 'F', '关卡练腻了、只想随便放两首歌玩', '', '关卡练完了、只想随便放两首歌玩', '点一下就切过去，怎么按都不会判错', '', '可用');
+tip('levelTitle', '关卡名', '看现在是第几关、进度到哪了', '', '', '看现在是第几关、还差多少', '直接看，不用点', '', '可用');
 /* 混音区（说明参照 DDJ-FLX4 官方手册的 Mixer / Effects 章节） */
-tip('deckA-load', 'LOAD A', '[', '', '', '想把歌放到左边这一台、准备接歌', '曲库开着：点一下装进去；曲库没开：点一下会弹出选歌窗口', '', '可用');
-tip('deckB-load', 'LOAD B', ']', '', '', '想把歌放到右边这一台、准备接歌', '曲库开着：点一下装进去；曲库没开：点一下会弹出选歌窗口', '', '可用');
-tip('mixer-browse', 'BROWSE', '', '', '', '想换歌、或者第一次要选歌所在的文件夹', '点一下打开曲库；上下键移动，Enter 装到 A 台，Esc 关掉', '', '可用');
-tip('mixer-mic-level', 'MIC LEVEL', '', '', '', '调麦克风（话筒）进来的声音大小', '鼠标放上面滚轮就能调', '', '可用');
-tip('smartcfx', 'SMART CFX', '-', '', '想一键完成「把这首送走 / 把下一首拉进来」的过渡时', '先点开 SMART CFX；然后把这一路的 CFX 旋钮往右转（送走）或往左转（拉进来）；SHIFT+点它可换效果层', '', '可用');
-tip('mixer-mix', 'CUE / MIX / MST', '', '', '', '决定耳机里听什么：拧到左边只听见你点的 CUE 预听，拧到右边只听见外放（相当于耳机当外放听），中间是两样混着听', '拧这个旋钮换比例；中间位置音量不会变小；双击回到最左（纯监听）', '', '可用');
-tip('cue-balance', 'A / B BAL', '', '', '', '决定耳机里 A 和 B 各占多少：拧到左边只听 A，拧到右边只听 B', '注意：如果拧到 A 那边、但 A 的 CUE 没点亮，耳机就没声音；双击回到各一半', '', '可用');
-tip('cue-delay', 'DELAY', '', '', '', '蓝牙音箱有延迟、耳机里的拍点比外放快一点时用它：把耳机这边的监听故意延后，让两边听起来对齐', '中位 0 = 不延迟。往右拧：耳机听得更晚（最多 +500ms）；往左拧：外放被延后，耳机相对更早（最多 -500ms）；按住 SHIFT 可 1ms 精调；双击回中位', '', '可用');
-tip('mixer-phone-level', 'LEVEL', '', '', '', '调耳机里听到的整体音量（只影响监听耳机，不影响外放）', '鼠标放上面滚轮调，或上下拖动；双击回到默认', '', '可用');
-tip('crossfader', 'CROSSFADER', '← / →', '', '', '要把 A 的歌换成 B 的歌时', '拖到左边只听 A、拖到右边只听 B；键盘用 ← / → 微调', '', '可用');
-  tip('smartfader', 'SMART FADER', '=', '', '', '想推横推子的时候自动做交接，两首鼓声不打架', '先点开（亮着就是开了），然后照常推横推子就行', '', '可用');
-tip('deckA-trim', 'A TRIM', '', '', '', '两首歌一个响一个轻，想让它们听起来差不多', '上下拖或者滚轮调，双击回到中间', '按住 SHIFT 转 = 调得更准', '可用');
-tip('deckB-trim', 'B TRIM', '', '', '', '两首歌一个响一个轻，想让它们听起来差不多', '上下拖或者滚轮调，双击回到中间', '按住 SHIFT 转 = 调得更准', '可用');
-tip('chA-hi', 'A HI', 'S', '', '', '想让这一路更亮、或者把刺耳的声音压下去', '往上拖更亮，往下拖更闷；滚轮也行，双击回到中间', '按住 SHIFT 转 = 调得更准', '可用');
-tip('chB-hi', 'B HI', 'S', '', '', '想让这一路更亮、或者把刺耳的声音压下去', '往上拖更亮，往下拖更闷；滚轮也行，双击回到中间', '按住 SHIFT 转 = 调得更准', '可用');
-tip('chA-mid', 'A MID', 'D', '', '', '两首歌都有旋律、听起来挤在一起的时候', '把其中一路的中间往左拖一点，给另一首让地方', '按住 SHIFT 转 = 调得更准', '可用');
-tip('chB-mid', 'B MID', 'D', '', '', '两首歌都有旋律、听起来挤在一起的时候', '把其中一路的中间往左拖一点，给另一首让地方', '按住 SHIFT 转 = 调得更准', '可用');
-tip('chA-low', 'A LOW', 'F', '', '', '两首歌一起放、鼓声糊成一片的时候', '把要让走的那一路的低音拖到底，让它先退干净', '按住 SHIFT 转 = 调得更准', '可用');
-tip('chB-low', 'B LOW', 'F', '', '', '两首歌一起放、鼓声糊成一片的时候', '把要让走的那一路的低音拖到底，让它先退干净', '按住 SHIFT 转 = 调得更准', '可用');
+tip('deckA-load', 'LOAD A', '[', '', '想把歌装到左边这台', '准备接歌时用：点一下装进去', '曲库开着→直接装；曲库没开→弹出选歌窗口', '', '可用');
+tip('deckB-load', 'LOAD B', ']', '', '想把歌装到右边这台', '准备接歌时用：点一下装进去', '曲库开着→直接装；曲库没开→弹出选歌窗口', '', '可用');
+tip('mixer-browse', 'BROWSE', '', '', '要换歌、或第一次选曲库文件夹', '点一下打开曲库', '上下键移动，Enter 装到 A 台，Esc 关掉', '', '可用');
+tip('mixer-mic-level', 'MIC LEVEL', '', '', '接了麦克风、要调麦克风音量', '上下拖或滚轮调', '双击回默认', '', '可用');
+tip('smartcfx', 'SMART CFX', '-', '', '想用旋钮做「滤波 + 效果」的过渡', '点开（亮着=开启），再转 CFX 旋钮', '右转=把声音送走，左转=拉进来', '', '可用');
+tip('mixer-mix', 'CUE / MIX / MST', '', '', '决定耳机里听什么', '拧到最左=CUE 预听；最右=外放总输出；中间=混着听', '中间位置音量不掉；双击回最左', '', '可用');
+tip('cue-balance', 'A / B BAL', '', '', '耳机里 A、B 两路谁大声一点', '拧左多听 A，拧右多听 B', '只分配 CUE 内部比例；拧向没亮 CUE 那侧会静音；双击回各半', '', '可用');
+tip('cue-delay', 'DELAY', '', '', '蓝牙音箱有延迟、耳机和外放拍点对不齐', '中位 0=不延迟；往右=耳机更晚；往左=外放被推后，耳机相对更早', '范围 ±500ms；按住 SHIFT 可 1ms 精调；双击回中位', '', '可用');
+tip('mixer-phone-level', 'LEVEL', '', '', '耳机里听到的整体音量', '上下拖或滚轮调', '最大 2 倍增益（+6dB），内置限幅器防削波；双击回默认', '', '可用');
+tip('crossfader', 'CROSSFADER', '← / →', '', '要把 A 的歌换成 B 的歌', '拖到左只听 A，拖到右只听 B', '曲线可在下方 CURVE 切换（SHARP 陡 / CONST 等功率 / SMOOTH 缓）；键盘 ← / → 微调', '', '可用');
+tip('xf-curve-sharp', 'CURVE · SHARP', '', '搓碟、快速切歌时要「一刀切」的手感', '', 'scratch 快速切换、不想两边音量同时存在', '点一下切到 SHARP：中间一小段快速交越，两边各保持满音量', '', '可用');
+tip('xf-curve-constant', 'CURVE · CONSTANT', '', '标准接歌、希望总音量不掉', '', '普通接歌混音（默认）', '点一下切到 CONSTANT：等功率曲线，中间位置总音量不塌', '', '可用');
+tip('xf-curve-smooth', 'CURVE · SMOOTH', '', '长混音、要慢慢过渡不留痕迹', '', '想让两首歌长时间平滑叠加过渡', '点一下切到 SMOOTH：交越区更宽、过渡更柔和', '', '可用');  tip('smartfader', 'SMART FADER', '=', '', '推横推子时想让两首鼓声自动避让', '点开（亮着=开启），然后照常推横推子', '开启后交叉时自动交换低频，避免两个底鼓打架', '', '可用');
+tip('deckA-trim', 'A TRIM', '', '', '两首歌一个响一个轻、想让它们一样响', '上下拖或滚轮调', '按住 SHIFT 转调得更准；双击回中间', '按住 SHIFT 转 = 更精准', '可用');
+tip('deckB-trim', 'B TRIM', '', '', '两首歌一个响一个轻、想让它们一样响', '上下拖或滚轮调', '按住 SHIFT 转调得更准；双击回中间', '按住 SHIFT 转 = 更精准', '可用');
+tip('chA-hi', 'A HI', 'S', '', '想让 A 那一路更亮或更闷', '往上=更亮（镲片、齿音多），往下=更闷', '范围 −24~+6dB；按住 SHIFT 转更精准', '按住 SHIFT 转 = 更精准', '可用');
+tip('chB-hi', 'B HI', 'J', '', '想让 B 那一路更亮或更闷', '往上=更亮（镲片、齿音多），往下=更闷', '范围 −24~+6dB；按住 SHIFT 转更精准', '按住 SHIFT 转 = 更精准', '可用');
+tip('chA-mid', 'A MID', 'D', '', 'A 那一路的人声/乐器太突出、想压一点', '往上=更突出，往下=退到后面', '范围 −24~+6dB；接歌时用它做人声回避', '按住 SHIFT 转 = 更精准', '可用');
+tip('chB-mid', 'B MID', 'K', '', 'B 那一路的人声/乐器太突出、想压一点', '往上=更突出，往下=退到后面', '范围 −24~+6dB；接歌时用它做人声回避', '按住 SHIFT 转 = 更精准', '可用');
+tip('chA-low', 'A LOW', 'F', '', '两首一起放、鼓声糊成一片的时候', '把要让走的那一路低音拖到底，先退干净', '范围 −24~+6dB；拖到最下 3dB 内会自动贴 −24（全切）', '按住 SHIFT 转 = 更精准', '可用');
+tip('chB-low', 'B LOW', 'L', '', '两首一起放、鼓声糊成一片的时候', '把要让走的那一路低音拖到底，先退干净', '范围 −24~+6dB；拖到最下 3dB 内会自动贴 −24（全切）', '按住 SHIFT 转 = 更精准', '可用');
 tip('chA-cfx', 'A CFX', 'G', '', '想让这一路变闷、变薄，或者直接把它抽掉的时候', '在中间就是原声。往右拧声音越来越闷，拧到底几乎听不见；往左拧只剩细细的高音，拧到底也几乎听不见。滚轮或上下拖动微调', '按住 SHIFT 转动 = 慢一点、调得更准', '可用', '右拧变闷、左拧变薄，两头拧到底都是快没声音');
 tip('chB-cfx', 'B CFX', ';', '', '想让这一路变闷、变薄，或者直接把它抽掉的时候', '在中间就是原声。往右拧越来越闷，往左拧只剩细细的高音，两头拧到底都快没声音。滚轮或上下拖动微调', '按住 SHIFT 转动 = 慢一点、调得更准', '可用', '右拧变闷、左拧变薄，两头拧到底都是快没声音');
-tip('chA-hi-value', 'A HI 数值', '', '', '', '看这一路的高音现在是加还是减', '自动显示，不用点', '', '可用');
-tip('chB-hi-value', 'B HI 数值', '', '', '', '看这一路的高音现在是加还是减', '自动显示，不用点', '', '可用');
-tip('deckA-meter', 'A 电平表', '', '', '', '看 A 这一路现在响不响、有没有爆音', '自动跳动，不用点', '', '可用');
-tip('deckB-meter', 'B 电平表', '', '', '', '看 B 这一路现在响不响、有没有爆音', '自动跳动，不用点', '', '可用');
-tip('deckA-volume', 'A 音量推子', '↑ / ↓', '', '', '要单独调这一路的音量', '上下拖；或者按 Tab 选中这路再按上下键；按住 SHIFT 推 = 顺便开始放歌', '', '可用');
-tip('deckB-volume', 'B 音量推子', '↑ / ↓', '', '', '要单独调这一路的音量', '上下拖；或者按 Tab 选中这路再按上下键；按住 SHIFT 推 = 顺便开始放歌', '', '可用');
-tip('deckA-vol-value', 'A 音量数值', '', '', '', '看 A 这一路音量调到多少了', '自动显示，不用点', '', '可用');
-tip('deckB-vol-value', 'B 音量数值', '', '', '', '看 B 这一路音量调到多少了', '自动显示，不用点', '', '可用');
-tip('chA-cue', 'A 通道 CUE', '', '', '', '想先在耳机里偷听下一首、不让外面听到', '点一下把这一路切到耳机；网页没法真的分开耳机和音响，按 SHIFT + 点它可以打拍测速', '', '部分可用');
-tip('chB-cue', 'B 通道 CUE', '', '', '', '想先在耳机里偷听下一首、不让外面听到', '点一下会说明为什么做不到；按 SHIFT + 连点几下可以打拍测速', '', '部分可用');
-tip('master-level', 'MASTER LEVEL', '', '', '', '整体太响或者太轻的时候', '上下拖调总音量，双击回到默认', '', '可用');
-tip('master-level-value', '主音量数值', '', '', '', '看总音量调到多少了', '自动显示，不用点', '', '可用');
-tip('beatfx-title', 'BEAT FX 区', '', '', '', '这一整块是给正在放的歌加特效的', '先挑效果，再挑快慢，再选加在哪一边，最后用右边那个大圆圈控制强度', '', '可用');
-tip('beatfx-1', 'BEAT FX 1', '', '', '', '只想给左边 A 台加特效', '点一下，效果只作用在 A', '', '可用');
-tip('beatfx-2', 'BEAT FX 2', '', '', '', '只想给右边 B 台加特效', '点一下，效果只作用在 B', '', '可用');
-tip('beatfx-12', 'BEAT FX 1&2', '', '', '', '想两台一起加特效', '点一下，两边同时有效果', '', '可用');
-tip('beatfx-select', 'FX SELECT', '', '', '', '想换一种特效', '点一下换下一个，一共 10 种：回声（ECHO） → 混响（REVERB） → 左右跳（PINGPONG） → 变闷（FILTER） → 变宽（CHORUS） → 呼啦啦（FLANGER） → 飘来飘去（PHASER） → 变粗糙（BITCRUSH） → 变凶（DISTORT） → 一顿一顿（GATE）', '往回选一个', '可用');
-tip('beatfx-prev', 'BEAT 左', '', '', '', '想换特效、或者改效果的快慢', '点左箭头：退回上一个', '', '可用');
-tip('beatfx-next', 'BEAT 右', '', '', '', '想换特效、或者改效果的快慢', '点右箭头：换到下一个', '', '可用');
+tip('chA-hi-value', 'A HI 数值', '', '', '看 A 高频衰减了多少 dB', '直接看，不用点', '', '', '可用');
+tip('chB-hi-value', 'B HI 数值', '', '', '看 B 高频衰减了多少 dB', '直接看，不用点', '', '', '可用');
+tip('deckA-meter', 'A 电平表', '', '', '看 A 这路音量有没有爆掉', '直接看，不用点', '进红区说明太响，声音会失真，把 TRIM 或推子往下调', '', '可用');
+tip('deckB-meter', 'B 电平表', '', '', '看 B 这路音量有没有爆掉', '直接看，不用点', '进红区说明太响，声音会失真，把 TRIM 或推子往下调', '', '可用');
+tip('deckA-volume', 'A 音量推子', '↑ / ↓', '', '调 A 这一路进混音的比例', '上下拖；键盘 ↑ / ↓ 微调', '双击回默认；注意它不影响耳机 CUE 预听', '按住 SHIFT + 推 = 推子起播', '可用');
+tip('deckB-volume', 'B 音量推子', '↓', '', '调 B 这一路进混音的比例', '上下拖；键盘 ↑ / ↓ 微调', '双击回默认；注意它不影响耳机 CUE 预听', '按住 SHIFT + 推 = 推子起播', '可用');
+tip('deckA-vol-value', 'A 音量数值', '', '', '看 A 推子当前百分比', '直接看，不用点', '', '', '可用');
+tip('deckB-vol-value', 'B 音量数值', '', '', '看 B 推子当前百分比', '直接看，不用点', '', '', '可用');
+tip('chA-cue', 'A 通道 CUE', '', '', '想先在耳机里偷听 A、不让外放听到', '点一下点亮：A 这一路进耳机；再点一下关掉。想让耳机和外放真的分开（不串音）：先装免费的 VB-Audio Virtual Cable，再点亮 SHIFT 点 MASTER LEVEL，分别选外放设备和监听设备', '按住 SHIFT + 连点几下 = 打拍测速', '可用');
+tip('chB-cue', 'B 通道 CUE', '', '', '想先在耳机里偷听 B、不让外放听到', '点一下点亮：B 这一路进耳机；再点一下关掉。想让耳机和外放真的分开（不串音）：先装免费的 VB-Audio Virtual Cable，再点亮 SHIFT 点 MASTER LEVEL，分别选外放设备和监听设备', '按住 SHIFT + 连点几下 = 打拍测速', '可用');
+tip('master-level', 'MASTER LEVEL', '', '', '整体太响或太轻；也是设置耳机/外放设备的入口', '上下拖调总音量，双击回默认', '点亮 SHIFT 后点它 = 选外放设备和监听设备（双输出就靠这个）。前提：电脑要先装 VB-Audio Virtual Cable，否则浏览器只认 1 个输出设备、分不开', '点亮 SHIFT + 点它 = 选设备（需先装 VB-Cable）', '可用');
+tip('master-level-value', '主音量数值', '', '', '看主输出音量百分比', '直接看，不用点', '', '', '可用');
+tip('beatfx-title', 'BEAT FX 区', '', '', '想加效果让过渡更花', '给 A 或 B 加效果都在这一块', '', '', '可用');
+tip('beatfx-1', 'BEAT FX 1', '', '', '只想给左边 A 台加特效', '点一下，效果只作用在 A', '再点一下关掉；效果会自动跟随节拍', '', '可用');
+tip('beatfx-2', 'BEAT FX 2', '', '', '只想给右边 B 台加特效', '点一下，效果只作用在 B', '再点一下关掉；效果会自动跟随节拍', '', '可用');
+tip('beatfx-12', 'BEAT FX 1&2', '', '', '想给 A、B 两路同时加同一个效果', '点一下，两路都生效', '再点一下关掉', '', '可用');
+tip('beatfx-select', 'FX SELECT', '', '', '想换一种效果', '点一下换下一个，一共 10 种：回声→混响→左右跳→变闷→变宽→呼啦啦→飘来飘去→变粗糙→变凶→一顿一顿', '', '', '可用');
+tip('beatfx-prev', 'BEAT 左', '', '', '效果速度变慢一档', '点一下', '速度按拍子算（1/16 ~ 4 拍）', '', '可用');
+tip('beatfx-next', 'BEAT 右', '', '', '效果速度变快一档', '点一下', '速度按拍子算（1/16 ~ 4 拍）', '', '可用');
 /* BEAT FX 10 种效果各自的作用：FX SELECT 切到哪个，悬停就能看到它做什么 */
-tip('beatfx-type-echo', 'ECHO', '', '', '', '想要声音喊一声又回响两三下的时候', '把旋钮往右拧，声音会重复几下再消失；拧得越多重复得越久，拧到头会糊成一片', '', '可用');
-tip('beatfx-type-reverb', 'REVERB', '', '', '', '想让声音像跑进大房间、慢慢飘散的时候', '把旋钮往右拧，空间感越强；换歌前用，让上一首慢慢飘走', '', '可用');
-tip('beatfx-type-pingpong', 'PINGPONG', '', '', '', '想让声音在左边右边来回跳的时候', '把旋钮往右拧，声音会左右两边交替出现，比普通回声更立体', '', '可用');
-tip('beatfx-type-filter', 'FILTER', '', '', '', '想把整首歌慢慢变闷、或者抽掉低音的时候', '往右拧越来越闷（像盖上被子），往左拧只剩细细的高音（像电话听筒）；两头拧到底都基本没声音', '', '可用');
-tip('beatfx-type-chorus', 'CHORUS', '', '', '', '想让声音变宽、听起来像好几个人一起演奏的时候', '往右拧声音更宽更厚；慢歌和长音好听，鼓上别用太多会糊', '', '可用');
-tip('beatfx-type-flanger', 'FLANGER', '', '', '', '想要那种“呼——”转起来、声音忽远忽近的感觉时', '往右拧转得更快更明显，像坐旋转木马；适合长音和慢段落', '', '可用');
-tip('beatfx-type-phaser', 'PHASER', '', '', '', '想要比上面那个更柔、声音慢慢游走的感觉时', '往右拧转得更明显，声音像在空间里慢慢飘', '', '可用');
-tip('beatfx-type-crush', 'BITCRUSH', '', '', '', '想让声音变粗糙、变得像老式电子游戏音效时', '往右拧越来越粗糙：先是有点毛刺，拧到底就彻底碎掉', '', '可用');
-tip('beatfx-type-distort', 'DISTORT', '', '', '', '想让声音变脏、变得很凶很冲的时候', '往右拧加得越多；爆点前推一下很有劲，但别在人声上停太久会难听', '', '可用');
-tip('beatfx-type-gate', 'GATE', '', '', '', '想让声音一顿一顿、有节奏地断续时', '往右拧切得越狠，拍数决定切多快；用来做出“哒哒哒”的律动', '', '可用');
-tip('beatfx-auto', 'AUTO', '', '', '', '想让特效自己跟着歌走，不用手动点', '点一下开关', '', '可用');
-tip('beatfx-tap', 'TAP', '', '', '', '歌的速度不对、想用手打拍子测出来', '跟着鼓点连续点 4 下以上，系统会自己算出来', '', '可用');
-tip('mixer-level-depth', 'LEVEL / DEPTH', '', '', '', '特效选好了、想调它有多强', '往右拧效果越明显；调好再点 ON/OFF 打开', '', '可用');
-tip('mixer-fx-onoff', 'ON / OFF', '\\\\', '', '', '特效和强度都调好了、准备让它响', '点一下开，再点一下关；开着的时候按住 SHIFT 再点 = 慢慢淡出而不是一刀断', '', '可用');
-tip('crossA', 'A 端', '', '', '', '标出横推子最左边（完全只听 A）', '推子到这边会亮起来', '', '可用');
-tip('crossB', 'B 端', '', '', '', '标出横推子最右边（完全只听 B）', '推子到这边会亮起来', '', '可用');
+tip('beatfx-type-echo', 'ECHO', '', '', '想让声音拖尾、像在山谷里回响', '点选这个效果', '', '', '可用');
+tip('beatfx-type-reverb', 'REVERB', '', '', '想要空间感、像在大厅里', '点选这个效果', '', '', '可用');
+tip('beatfx-type-pingpong', 'PINGPONG', '', '', '想让回声左右两个音箱来回跳', '点选这个效果', '', '', '可用');
+tip('beatfx-type-filter', 'FILTER', '', '', '想让声音变闷或变尖', '点选这个效果', '往一边是变闷（像水面下），往另一边是变尖（像电话里）', '', '可用');
+tip('beatfx-type-chorus', 'CHORUS', '', '', '想让声音变宽、像多个人一起演奏', '点选这个效果', '', '', '可用');
+tip('beatfx-type-flanger', 'FLANGER', '', '', '想要「呼啦啦」的扫频感', '点选这个效果', '', '', '可用');
+tip('beatfx-type-phaser', 'PHASER', '', '', '想要「飘来飘去」的旋转感', '点选这个效果', '', '', '可用');
+tip('beatfx-type-crush', 'BITCRUSH', '', '', '想要数字粗糙感、8-bit 味道', '点选这个效果', '', '', '可用');
+tip('beatfx-type-distort', 'DISTORT', '', '', '想让声音变凶、变脏', '点选这个效果', '', '', '可用');
+tip('beatfx-type-gate', 'GATE', '', '', '想要一顿一顿的断音感', '点选这个效果', '按拍子切开声音', '', '可用');
+tip('beatfx-auto', 'AUTO', '', '', '效果自动按节拍启动，不用一直按住', '点一下开/关', '灯亮=自动模式', '', '可用');
+tip('beatfx-tap', 'TAP', '', '', 'BPM 不准时，手动点给它速度', '跟着歌连点几下（4 下以上）', '它会按你点的间隔算出速度', '', '可用');
+tip('mixer-level-depth', 'LEVEL / DEPTH', '', '', '调效果强度', '转旋钮，越大效果越明显', '', '', '可用');
+tip('mixer-fx-onoff', 'ON / OFF', '', '', '一键开关当前效果', '点一下开，再点一下关', '', '', '可用');
+tip('crossA', 'A 端', 'A 端（横推最左位置）的按钮', '', '', '标出横推子最左边（完全只听 A）', '推子到这边会亮起来', '', '可用');
+tip('crossB', 'B 端', 'B 端（横推最右位置）的按钮', '', '', '标出横推子最右边（完全只听 B）', '推子到这边会亮起来', '', '可用');
 /* Deck A / Deck B 逐项说明 */
 DECK_IDS.forEach(function (p) {
   const isA = p === 'deckA';
@@ -3555,36 +3843,39 @@ DECK_IDS.forEach(function (p) {
   tip(p + '-play', 'PLAY / PAUSE', K.play, '', '要让这一路开始放歌，或临时停下来时', '点一下播放，再点一下暂停；快捷键：A 台空格、B 台 Enter', '', '可用');
 tip(p + '-cue', 'CUE', '', K.cue, '', '想把播放位置固定拉回同一个起点、每次从那里起拍时', '播放中点一下：跳回 CUE 点并暂停；暂停中点：从 CUE 点开始播；长按：试听，松手回位；双击：把当前位置设为 CUE 点', '立即回到曲首并停止', '可用');
   tip(p + '-shift', 'SHIFT', K.shift, '', '想用按钮的第二功能（比如 SHIFT + SYNC 切速度档）时', '按住键盘 Shift 不放再点别的按钮；或点一下 SHIFT 让它亮着锁住，用完再点一下解除', '', '可用');
-tip(p + '-jog', '转盘', '', '', '', '想把某一段搓回来、或者精准找到某个鼓点时', '按住拖动 = 搓碟；松开自动恢复；按住 SHIFT 拖动 = 四倍速快速找位置', '四倍速快速搜索', '可用');
-tip(p + '-jog-search', 'SEARCH', '', '', '提示这里是 SHIFT + 转盘的快速搜索副功能', '按住 SHIFT 再拖动转盘', '', '可用', '真机上这个位置是 SEARCH 指示，按住 SHIFT 推动转盘即进入快速搜索');
-  tip(p + '-jog-disc', '转盘盘面', '', '', '', '转盘中央的黑胶纹路与中心标签，用来判断转盘朝向', '自动更新', '', '可用');
-  tip(p + '-pitch', 'TEMPO 推子', 'PgUp / PgDn', '', '', '两首歌速度不一样、要把它们拉到同一个速度时', '上下拖动推子；或按 PageUp / PageDown 微调', '', '可用');
-  tip(p + '-pitchplus', 'TEMPO +', '', '', '', '对拍完还差一点点速度、想极小幅修正时', '每点一次 +0.1%', '', '可用');
-  tip(p + '-pitchminus', 'TEMPO −', '', '', '', '对拍完还差一点点速度、想极小幅修正时', '每点一次 −0.1%', '', '可用');
-  tip(p + '-pitch-value', '音调数值', '', '', '显示当前速度偏离原曲多少（百分比）', '自动更新', '', '可用', '正数表示比原曲快，负数表示比原曲慢');
+tip(p + '-jog', '转盘', '', '想把某一段搓回来、或精准找到某个鼓点', '', '想把某一段搓回来、或者精准找到某个鼓点时', '按住拖动 = 搓碟；松开自动恢复；按住 SHIFT 拖动 = 四倍速快速找位置', '四倍速快速搜索', '可用');
+tip(p + '-jog-search', n + ' 搓碟 SCRATCH', 'E / F', '', '想搓碟（真机那种搓黑胶）', '点一下亮灯，弹出一个搓碟窗口', '右手：鼠标在窗口里左右甩 = 拨动横推切音；左手：按住 E 往前搓、按住 F 往回搓，松手自动接着放；再点一下熄灭', 'A / B 只能亮一个', '可用');
+  tip(p + '-jog-disc', '转盘盘面', '', '黑胶盘面（转盘的一部分）', '', '转盘中央的黑胶纹路与中心标签，用来判断转盘朝向', '自动更新', '', '可用');
+  tip(p + '-pitch', 'TEMPO 推子', 'PgUp / PgDn', '', '两首歌速度不一样、要把它们拉到同一速度', '两首歌速度不一样、要把它们拉到同一个速度时', '上下拖动推子；或按 PageUp / PageDown 微调', '', '可用');
+  tip(p + '-pitchplus', 'TEMPO +', '', '想一点点加速（每次 +0.1%）', '', '对拍完还差一点点速度、想极小幅修正时', '每点一次 +0.1%', '', '可用');
+  tip(p + '-pitchminus', 'TEMPO −', '', '想一点点减速（每次 −0.1%）', '', '对拍完还差一点点速度、想极小幅修正时', '每点一次 −0.1%', '', '可用');
+  tip(p + '-pitch-value', '音调数值', '', '看当前变速百分比', '显示当前速度偏离原曲多少（百分比）', '自动更新', '', '可用', '正数表示比原曲快，负数表示比原曲慢');
 tip(p + '-loop-in', 'IN', '', K.in, '', '想圈一小段反复播放、用来拖时间或做过渡时', '放歌时点一下打入口，再点 OUT 收尾，循环立刻开始', '按住 SHIFT 点击 = 入点往后挪 1/16 拍（循环收短）；再加 Alt = 往前挪', '可用');
 tip(p + '-loop-out', 'OUT', '', K.out, '', '圈循环时给这一段收尾', '在打完 IN 之后点一下', '按住 SHIFT 点击 = 出点往后延长 1/16 拍；再加 Alt = 收回来', '可用');
 tip(p + '-beat4', '4 BEAT / EXIT', '', K.beat4, '', '想马上开一个 4 拍循环、不手动打 IN/OUT 时', '点一下开启 4 拍循环，再点一次退出', '把当前循环标记为 Active Loop：播到入点时自动开始循环，再按取消', '可用');
-tip(p + '-cueloop', 'CUE / LOOP', '', '', '', '循环开了、觉得太长或太碎时', '点左箭头减半、右箭头加倍', '', '可用');
-  tip(p + '-cueloop-prev', 'CUE / LOOP 左', '', '', '', '觉得循环太长、节奏拖沓时', '点左边箭头，循环长度减半', '', '可用');
-  tip(p + '-cueloop-next', 'CUE / LOOP 右', '', '', '', '觉得循环太碎、想放宽一点时', '点右边箭头，循环长度加倍', '', '可用');
+tip(p + '-cueloop', 'CUE / LOOP', '', '看当前循环长度', '', '循环开了、觉得太长或太碎时', '点左箭头减半、右箭头加倍', '', '可用');
+  tip(p + '-cueloop-prev', 'CUE / LOOP 左', '', '把循环长度减半', '', '觉得循环太长、节奏拖沓时', '点左边箭头，循环长度减半', '', '可用');
+  tip(p + '-cueloop-next', 'CUE / LOOP 右', '', '把循环长度加倍', '', '觉得循环太碎、想放宽一点时', '点右边箭头，循环长度加倍', '', '可用');
 tip(p + '-sync', 'BEAT SYNC', '', K.sync, '', '两首歌速度或拍点对不上、想让它们严丝合缝时', '先让两首都播放，然后点你要「跟上去」那一台的 SYNC（接歌时点 B 台）；差一点再用微调 ±5 收尾', '切换音调范围 ±6% / ±10% / ±16% / WIDE', '可用');
-  tip(p + '-display', '显示屏', '', '', '', '显示曲目名、时间、BPM 与迷你波形', '自动更新', '', '可用');
-  tip(p + '-title', '曲目名', '', '', '', '当前曲目的名称', '自动更新', '', '可用');
-  tip(p + '-time', '播放时间', '', '', '', '已经播了多久 / 总时长', '自动更新', '', '可用');
-  tip(p + '-wave', '波形', '', '', '', '想找鼓点、定位位置、或者给某一段打标记时', '单击定位；按住拖动扫；滚轮缩放（看细节拉到 2~3 秒最清楚）；双击把 HOT CUE 打到第一个空位；Shift+单击设 CUE 点', '', '可用');
-  tip(p + '-bpm', 'BPM', '', '', '', '当前速度（每分钟节拍数），推 TEMPO 会跟着变', '自动更新', '', '可用');
+  tip(p + '-master', 'MASTER 主台', '', '决定谁当「基准」，另一台 SYNC 就跟它', '', '想让 A 跟 B（而不是 B 跟 A）时，把 B 设成主台', '点一下把这一台设为主台（灯亮）；另一台若开着 SYNC 会自动改为跟随新主台', '', '可用');
+  tip(p + '-slip', 'SLIP 滑移', '', '打循环时，歌曲时间不倒退', '', '不开：打 4 拍循环玩 5 秒，关掉后歌还在原处（这 5 秒等于白等）。开了：关掉后直接跳到本该播到的位置（5 秒没白等）', '点一下开启（亮青灯）。之后打 LOOP 或搓碟，歌在后台照常走；一关循环/松手，就跳到「正常播到现在该到哪」', '', '可用');
+  tip(p + '-keyshift', 'KEY 音调（半音）', '', '看当前音调偏移了几个半音', '', '想把这首歌升降几个半音（注意：本项目变速必然变调，速度会跟着变）', '点这个数字，输入要偏移的半音数（−12 ~ +12），回车确认、Esc 取消；输 0 还原', '', '可用');
+  tip(p + '-display', '显示屏', '', '看曲目、时间、BPM 等全部信息', '', '显示曲目名、时间、BPM 与迷你波形', '自动更新', '', '可用');
+  tip(p + '-title', '曲目名', '', '看当前载入的是哪首歌', '', '当前曲目的名称', '自动更新', '', '可用');
+  tip(p + '-time', '播放时间', '', '看已经播放了多久 / 还剩多久', '', '已经播了多久 / 总时长', '自动更新', '', '可用');
+  tip(p + '-wave', '波形', '', '看鼓点起伏、找位置跳转', '', '想找鼓点、定位位置、或者给某一段打标记时', '单击定位；按住拖动扫；滚轮缩放（看细节拉到 2~3 秒最清楚）；双击把 HOT CUE 打到第一个空位；Shift+单击设 CUE 点', '', '可用');
+  tip(p + '-bpm', 'BPM', '', '看当前速度', '', '当前速度（每分钟节拍数），推 TEMPO 会跟着变', '自动更新', '', '可用');
   tip(p + '-key', 'KEY 调性', '', '', '这首曲子的调：优先读文件里自带的调性标签，没有就靠音频分析估算，都拿不到显示 --', '自动识别，绿色为标签值、斜体为分析估算', '', '可用', '真机 rekordbox 在曲目信息里显示调性（如 Am / 8A）。右侧小字是 TEMPO 推子与 KEYBOARD 造成的半音偏移，+0.5 表示比原调高半个半音');
-  tip(p + '-progress', '进度条', '', '', '', '显示当前播放到全曲的哪个位置', '自动更新', '', '可用');
-  tip(p + '-progress-thumb', '进度滑块', '', '', '', '跟着播放位置走的指示点，方便估算还剩多久', '自动更新', '', '可用');
-  tip(p + '-beatLED', '节拍灯', '', '', '', '每拍轻微提亮一下，帮你数拍子', '自动更新', '', '可用');
+  tip(p + '-progress', '进度条', '', '看播放进度、拖到任意位置', '', '显示当前播放到全曲的哪个位置', '自动更新', '', '可用');
+  tip(p + '-progress-thumb', '进度滑块', '', '拖动它跳转播放位置', '', '跟着播放位置走的指示点，方便估算还剩多久', '自动更新', '', '可用');
+  tip(p + '-beatLED', '节拍灯', '', '跟着拍子闪，帮你看清每拍在哪', '', '每拍轻微提亮一下，帮你数拍子', '自动更新', '', '可用');
   for (let i = 1; i <= 8; i++) {
     tip(p + '-pad-' + i, '打击垫 ' + i, K.pads, '', '8 个打击垫，按当前模式发挥不同作用', 'HOT CUE：空位打点 / 已打点跳转 / SHIFT 清除｜PAD FX：点一下锁存、再点一下关闭，按住超过 0.3 秒则松手即停｜BEAT JUMP：1-4 向前、5-8 向后跳 1/2/4/8 拍｜SAMPLER：触发 8 个采样', 'PAD FX 模式下按住 SHIFT = 切到第 2 套（另一组 8 个效果）', '可用', 'PAD FX 的内容全部来自你在 FX 采样面板里自己载入的音频：第 1 套 = 打击垫 1-8，按住 SHIFT = 第 2 套 = 打击垫 1-8 的另一组，每台共 16 格');
   }
-  tip(p + '-mode-hotcue', '模式按钮 HOT CUE', '', '', '', '想把某一段位置存下来、随时跳回去时', '点一下切到 HOT CUE，再点某个垫子存住当前位置；再点同一颗跳回去', '', '可用');
-  tip(p + '-mode-padfx1', '模式按钮 PAD FX1', '', '', '', '想在放歌时加效果、做过渡或加花时', '点一下切到 PAD FX，按住垫子出效果，松手恢复', '', '可用');
-  tip(p + '-mode-beatjump', '模式按钮 BEAT JUMP', '', '', '', '想跳几个拍、把位置对齐到乐句边界时', '点一下切到 BEAT JUMP，点垫子往前/往后跳相应拍数', '', '可用');
-  tip(p + '-mode-sampler', '模式按钮 SAMPLER', '', '', '', '想叠一段自己的采样、做点缀时', '点一下切到 SAMPLER，点垫子触发采样', '', '可用');
+  tip(p + '-mode-hotcue', '模式按钮 HOT CUE', '', '', '打击垫要用来打点/跳转', '想把某一段位置存下来、随时跳回去时', '点一下切到 HOT CUE，再点某个垫子存住当前位置；再点同一颗跳回去；按住 SHIFT 点已存的垫子 = 清除', '', '可用');
+  tip(p + '-mode-padfx1', '模式按钮 PAD FX1', '', '打击垫要用来放特效音', '', '想在放歌时加效果、做过渡或加花时', '点一下切到 PAD FX，按住垫子出效果，松手恢复', '', '可用');
+  tip(p + '-mode-beatjump', '模式按钮 BEAT JUMP', '', '打击垫要用来前后跳拍', '', '想跳几个拍、把位置对齐到乐句边界时', '点一下切到 BEAT JUMP，点垫子往前/往后跳相应拍数', '', '可用');
+  tip(p + '-mode-sampler', '模式按钮 SAMPLER', '', '打击垫要用来触发采样', '', '想叠一段自己的采样、做点缀时', '点一下切到 SAMPLER，点垫子触发采样', '', '可用');
   tip(p + '-fxlib', 'FX 采样', '', '', '', '想自己挑效果、把它装进某颗垫子时', '点一下打开面板；选曲风标签 → 点「铺进打击垫」一次装 16 个；或点单个效果再点垫子只装一格', '', '可用');
   tip(p + '-fx-hold', 'HOLD 锁存', '', '', '', '想腾出手来推交叉推子、不想一直按着垫子时', '先点亮 HOLD，再点垫子就会一直响；再点同一颗关掉', '', '可用');
 });
@@ -3616,12 +3907,19 @@ const AudioEngine = (function () {
       autoRepeat: false,              /* 教学曲整曲循环：只影响声音，不占用用户的 LOOP 状态/灯 */
       activeLoop: null,
       lastBeat: -1, lastGrain: 0,
+      syncOn: false,                  /* 全锁同步态：true = 持续跟随另一路（BPM + 相位自动对齐） */
+      syncLastSeek: 0,                /* 上次相位 seek 的时刻（防抖：不每帧 seek） */
+      /* SLIP 滑移：开时幽灵播放头按原速独走，退出 LOOP/搓碟后跳回幽灵位置 */
+      slipOn: false, slipGhost: 0, slipGhostT: 0,
       nodes: null
     };
   }
   const decks = { deckA: blank('deckA'), deckB: blank('deckB') };
+  /* SYNC 主台（MASTER）：谁被设为主，另一台点 SYNC 就跟它。真机 MASTER 概念。 */
+  let masterId = 'deckA';
   let ctx = null, masterGain = null, masterAnalyser = null, masterData = null;
   let masterVolume = 70, cross = 0.5;
+  let crossCurve = 'constant';   /* 交叉推子曲线：constant / sharp / smooth */
   /* ===== 真机式双输出：一条 context，两条 MediaStream 分发到不同物理设备 =====
      masterStream -> masterAudio(外放/蓝牙)；cueStream -> cueAudio(耳机监听)
      CUE 从推子前(n.sum)取信号，所以推子拉到 0 也能预听。 */
@@ -4794,8 +5092,27 @@ const AudioEngine = (function () {
   function applyCross() {
     if (!ctx) return;
     const t = ctx.currentTime;
-    decks.deckA.nodes.cross.gain.setTargetAtTime(Math.cos(cross * Math.PI / 2), t, 0.01);
-    decks.deckB.nodes.cross.gain.setTargetAtTime(Math.sin(cross * Math.PI / 2), t, 0.01);
+    /* 交叉推子曲线（真机三种）：
+       constant = 等功率 cos/sin（默认）
+       sharp    = 陡：中间快速切换，两边保持满音量（scratch 用）
+       smooth   = 缓：过渡更慢更柔和（长混音用） */
+    let ga, gb;
+    const x = cross;   /* 0 = 全 A，1 = 全 B */
+    if (crossCurve === 'sharp') {
+      /* 陡：0~0.4 保持 A 满、0.6~1 保持 B 满，中间线性快切 */
+      ga = x <= 0.4 ? 1 : (x >= 0.6 ? 0 : (0.6 - x) / 0.2);
+      gb = x >= 0.6 ? 1 : (x <= 0.4 ? 0 : (x - 0.4) / 0.2);
+    } else if (crossCurve === 'smooth') {
+      /* 缓：用三次方缓动，过渡区更宽、更平滑 */
+      ga = Math.pow(1 - x, 0.6) * Math.cos(x * Math.PI / 2) ;
+      gb = Math.pow(x, 0.6) * Math.sin(x * Math.PI / 2);
+    } else {
+      /* constant：等功率 */
+      ga = Math.cos(x * Math.PI / 2);
+      gb = Math.sin(x * Math.PI / 2);
+    }
+    decks.deckA.nodes.cross.gain.setTargetAtTime(ga, t, 0.01);
+    decks.deckB.nodes.cross.gain.setTargetAtTime(gb, t, 0.01);
     const ba = smart.fader ? Math.pow(Math.max(0, 1 - cross), 1.8) : 1;
     const bb = smart.fader ? Math.pow(Math.max(0, cross), 1.8) : 1;
     decks.deckA.nodes.bassGain.gain.setTargetAtTime(ba, t, 0.02);
@@ -4814,8 +5131,10 @@ const AudioEngine = (function () {
     try { s.disconnect(); } catch (e) {}
   }
 
-  function startAt(d, at) {
+  function startAt(d, at, smooth) {
+    if (d.scr) d.scr.on = false;   /* 正常播放接管，搓碟会话作废 */
     killSource(d);
+    const now = ctx.currentTime;
     const s = ctx.createBufferSource();
     s.buffer = d.buffer;
     s.playbackRate.value = rate(d);
@@ -4826,8 +5145,17 @@ const AudioEngine = (function () {
       /* 教学曲整曲循环只在音频层兜底，不写进 d.loop，用户界面上不算「开了循环」 */
       s.loop = true; s.loopStart = 0; s.loopEnd = d.dur;
     }
-    const t0 = ctx.currentTime + 0.008;
+    /* 防爆音：killSource 到新源起播之间有一小段真空，直接把门先压到 0，
+       新源起来后 3ms 内开回，用增益包络盖住切换瞬态（SYNC 对齐时的那「轻微一闪」）。
+       平滑程度由 smooth 参数决定：seek/SYNC 传 true，正常 play 也走轻量过渡。 */
+    const t0 = now + 0.008;
     const off = clamp(at, 0, Math.max(0, d.dur - 0.03));
+    const gate = d.nodes.tport.gain;
+    gate.cancelScheduledValues(now);
+    gate.setValueAtTime(0, now);                       /* 先静音 */
+    gate.linearRampToValueAtTime(0.0001, t0);          /* 保持静音到起播 */
+    gate.setValueAtTime(0.0001, t0);
+    gate.linearRampToValueAtTime(1, t0 + (smooth ? 0.004 : 0.002));  /* 快速淡入 */
     s.start(t0, off);
     s.onended = function () {
       if (d.source !== s) return;
@@ -4841,6 +5169,12 @@ const AudioEngine = (function () {
 
   function posOfDeck(d) {
     if (!d.buffer) return 0;
+    /* 搓碟期间针位由 scrRate 自己积分，不再是「起点 + 时间 × 速率」，
+       因为速率在正负之间来回翻，必须逐段累加才对得上。 */
+    if (d.scr && d.scr.on) {
+      const q = d.scr.pos + Math.max(0, ctx.currentTime - d.scr.lastT) * d.scr.rate;
+      return Math.max(0, Math.min(d.scr.lim, q));
+    }
     if (!d.playing) return d.startOffset;
     let p = d.startOffset + Math.max(0, ctx.currentTime - d.startCtx) * rate(d);
     if (d.loop.on && d.loop.len > 0.02) {
@@ -4865,6 +5199,7 @@ const AudioEngine = (function () {
 
   function pause(d, keepPos) {
     if (!d.playing) return;
+    if (d.scr) d.scr.on = false;
     const p = keepPos === undefined ? posOfDeck(d) : keepPos;
     d.playing = false;
     d.nodes.tport.gain.cancelScheduledValues(ctx.currentTime);
@@ -4881,7 +5216,7 @@ const AudioEngine = (function () {
   function seek(d, t) {
     if (!d.buffer) return;
     const to = clamp(t, 0, Math.max(0, d.dur - 0.01));
-    if (d.playing) startAt(d, to); else d.startOffset = to;
+    if (d.playing) startAt(d, to, true); else d.startOffset = to;
     d.lastBeat = -1;
   }
 
@@ -5141,6 +5476,238 @@ const AudioEngine = (function () {
     g.onended = function () { try { g.disconnect(); } catch (e) {} };
   }
 
+  /* ---------- 搓碟：连续速率（真机搓盘） ----------
+     和上面 grain() 的「颗粒式搓碟」不同：颗粒式每 30ms 重起一小段，是断续的嗡声，
+     只适合找位置。真搓碟要的是连续变速 —— 一个长驻音源，靠 playbackRate 在正负
+     之间连续变化前后搓，负速率就是倒放。
+     实测 Chromium / Edge 离线渲染：AudioBufferSourceNode.playbackRate 可取负值，
+     确实倒着播；同一音源在播放途中由正翻负也能立刻改向。 */
+  function scrStart(d) {
+    if (!d.buffer || !ctx) return false;
+    const now = ctx.currentTime;
+    const was = d.playing;
+    if (was) {
+      /* 正在放 → 原地接管：不换音源，只把速率控制权拿过来。
+         换源一定留一次几毫秒的断音，而搓碟每秒要动好几次，断音极刺耳。 */
+      const p = posOfDeck(d);
+      d.scr = { on: true, pos: p, lim: Math.max(0, d.dur - 0.02),
+                rate: rate(d), lastT: now, was: true, gate: 1 };
+      d.startOffset = p; d.startCtx = now;
+    } else {
+      const at = clamp(d.startOffset, 0, Math.max(0, d.dur - 0.02));
+      d.scr = { on: true, pos: at, lim: Math.max(0, d.dur - 0.02),
+                rate: 0, lastT: now, was: false, gate: 0 };
+      scrHold(d);
+    }
+    return was;
+  }
+
+  /* 在当前位置挂一个静止的音源（playbackRate = 0），等速率指令。
+     只在「本来是暂停的盘」上用到：定格的采样是一条直流，所以门先关着。 */
+  function scrHold(d) {
+    if (!d.scr || !d.buffer) return;
+    killSource(d);
+    const s = ctx.createBufferSource();
+    s.buffer = d.buffer;
+    s.playbackRate.value = 0;
+    s.connect(d.nodes.tport);
+    if (d.loop.on && d.loop.len > 0.02) {
+      s.loop = true; s.loopStart = d.loop.start; s.loopEnd = d.loop.start + d.loop.len;
+    } else if (d.autoRepeat && d.dur > 0.02) {
+      s.loop = true; s.loopStart = 0; s.loopEnd = d.dur;
+    }
+    s.start(ctx.currentTime + 0.006, d.scr.pos);
+    s.onended = function () {
+      if (d.source !== s) return;
+      d.source = null;
+      if (d.scr && d.scr.on) { d.scr.on = false; d.playing = false; d.startOffset = d.scr.pos; }
+      d.nodes.tport.gain.setTargetAtTime(0, ctx.currentTime, 0.01);
+    };
+    d.source = s;
+  }
+
+  function scrRate(d, r) {
+    if (!d.scr || !d.scr.on || !ctx) return;
+    const now = ctx.currentTime;
+    /* 把「上一段速率持续到此刻」走过的针位累加进来，再写入新速率。
+       速率在正负之间来回翻，所以位置只能逐段积分，不能用起点 + 时间 × 速率。 */
+    const el = Math.min(0.4, Math.max(0, now - d.scr.lastT));
+    let p = d.scr.pos + el * d.scr.rate;
+    if (d.loop.on && d.loop.len > 0.02) {
+      const S = d.loop.start, L = d.loop.len;
+      if (p > S + L) p = S + ((p - S) % L);
+      else if (p < S) p = S + (((p - S) % L) + L) % L;
+    } else if (d.autoRepeat && d.dur > 0.02) {
+      if (p > d.dur) p = p % d.dur;
+      else if (p < 0) p = ((p % d.dur) + d.dur) % d.dur;
+    }
+    d.scr.pos = clamp(p, 0, d.scr.lim);
+    d.scr.lastT = now;
+    const changed = Math.abs(r - d.scr.rate) > 1e-4;
+    d.scr.rate = r;
+    const g = d.nodes.tport.gain;
+    if (r === 0) {
+      if (d.scr.gate) {
+        d.scr.gate = 0;
+        g.cancelScheduledValues(now);
+        g.setTargetAtTime(0, now, 0.006);
+        /* 门关透之后再重挂音源：把积分和音源实际位置之间的漂移清零。
+           延时 90ms 是因为 6ms 的时间常数到那时已经衰减到千分之一以下。 */
+        const deck = d;
+        setTimeout(function () {
+          if (deck.scr && deck.scr.on && deck.scr.gate === 0 && deck.scr.rate === 0) scrHold(deck);
+        }, 90);
+      }
+      return;
+    }
+    if (!d.scr.gate) {
+      d.scr.gate = 1;
+      g.cancelScheduledValues(now);
+      g.setTargetAtTime(1, now, 0.004);
+    }
+    const s = d.source;
+    if (s && changed) {
+      try {
+        s.playbackRate.cancelScheduledValues(now);
+        /* 4ms 渐变：够快，保住搓碟的打击感，又不至于在换向那一下爆音 */
+        s.playbackRate.setTargetAtTime(r, now, 0.004);
+      } catch (e) {}
+    }
+  }
+
+  /* 松手：不停音源，设回正常速率就走 —— 无缝接着放 */
+  function scrRelease(d) {
+    if (!d.scr || !d.scr.on) return;
+    scrRate(d, d.scr.was ? rate(d) : 0);
+  }
+
+  /* SLIP 幽灵位置（模块内版本，供 scrStop / loop 退出用） */
+  function slipGhostOf(d) {
+    if (!d.slipOn || !d.buffer) return null;
+    const el = ctx ? Math.max(0, ctx.currentTime - d.slipGhostT) : 0;
+    let g = d.slipGhost + el * rate(d);
+    if (d.dur > 0.02 && g >= d.dur) g = g % d.dur;
+    return Math.max(0, Math.min(g, d.dur));
+  }
+  function slipRecallLocal(d) {
+    const g = slipGhostOf(d);
+    if (g === null) return false;
+    if (d.loop && d.loop.on) { d.loop.on = false; if (d.source) d.source.loop = false; }
+    seek(d, g);
+    d.slipGhost = g; d.slipGhostT = ctx ? ctx.currentTime : 0;
+    return true;
+  }
+
+  /* 退出搓碟：把音源连同位置一起「归还」给正常播放，同样不重起 */
+  function scrStop(d) {
+    if (!d.scr || !d.scr.on) return;
+    /* SLIP：退出搓碟时跳回幽灵位置（"本该播到哪"）*/
+    if (d.slipOn && d.scr.was) {
+      d.scr.on = false;
+      d.nodes.tport.gain.cancelScheduledValues(ctx.currentTime);
+      d.nodes.tport.gain.setTargetAtTime(1, ctx.currentTime, 0.008);
+      slipRecallLocal(d);
+      if (d.source) { try { d.source.playbackRate.setTargetAtTime(rate(d), ctx.currentTime, 0.01); } catch (e) {} }
+      return;
+    }
+    const now = ctx.currentTime;
+    const p = clamp(d.scr.pos + Math.max(0, now - d.scr.lastT) * d.scr.rate, 0, d.scr.lim);
+    d.scr.on = false;
+    d.nodes.tport.gain.cancelScheduledValues(now);
+    if (d.scr.was && d.playing && d.source) {
+      d.startOffset = clamp(p, 0, Math.max(0, d.dur - 0.01));
+      d.startCtx = now;
+      d.nodes.tport.gain.setTargetAtTime(1, now, 0.008);
+      try {
+        d.source.playbackRate.cancelScheduledValues(now);
+        d.source.playbackRate.setTargetAtTime(rate(d), now, 0.01);
+      } catch (e) {}
+    } else {
+      d.playing = false;
+      d.startOffset = clamp(p, 0, Math.max(0, d.dur - 0.01));
+      killSource(d);
+      d.nodes.tport.gain.setTargetAtTime(0, now, 0.01);
+    }
+  }
+
+  /* ---------- Beat Grid 记忆（localStorage）----------
+     手动调过的小节线 / BPM 记住，下次载入同一首歌自动恢复。
+     指纹 = 文件名 + 文件大小 + 时长（三个都同才算同一首歌；文件重新导出过就认不出，
+     这样是合理的 —— 文件内容变了，网格本来就该重算）。
+     只存「手动改过」的，自动检测置信度高的不必存。 */
+  const BG_KEY = 'dj.beatgrids.v1';
+  function bgKeyOf(d) {
+    if (!d || !d.name) return '';
+    const size = d.fileSize || 0;
+    const dur = d.dur ? Math.round(d.dur * 10) / 10 : 0;
+    return d.name + '|' + size + '|' + dur;
+  }
+  function bgLoadAll() {
+    try { return JSON.parse(localStorage.getItem(BG_KEY) || '{}') || {}; } catch (e) { return {}; }
+  }
+  function bgSaveAll(obj) {
+    try { localStorage.setItem(BG_KEY, JSON.stringify(obj)); } catch (e) {}
+  }
+  function bgSave(d) {
+    if (!d || !d.grid) return false;
+    const k = bgKeyOf(d);
+    if (!k) return false;
+    /* 只存手动调过的（没手动过的不占空间，每次重算即可） */
+    const g = d.grid;
+    const isManual = g.downbeatManual || g.manualBpm;
+    if (!isManual) {
+      /* 手动项都清掉了 → 删掉旧记忆，回到纯自动 */
+      const all0 = bgLoadAll();
+      if (all0[k]) { delete all0[k]; bgSaveAll(all0); }
+      return false;
+    }
+    const all = bgLoadAll();
+    all[k] = {
+      bpm: d.bpm,
+      period: g.period,
+      firstDownbeat: (g.firstDownbeat !== undefined) ? g.firstDownbeat : g.phase,
+      manualDownbeat: (g.manualDownbeat !== undefined) ? g.manualDownbeat : null,
+      downbeatManual: !!g.downbeatManual,
+      manualBpm: !!g.manualBpm,
+      at: Date.now()
+    };
+    bgSaveAll(all);
+    return true;
+  }
+  function bgRestore(d) {
+    if (!d || !d.grid) return false;
+    const k = bgKeyOf(d);
+    if (!k) return false;
+    const all = bgLoadAll();
+    const rec = all[k];
+    if (!rec) return false;
+    /* 恢复 BPM（若是手动改过 BPM） */
+    if (rec.manualBpm && rec.bpm) d.bpm = rec.bpm;
+    const g = d.grid;
+    if (rec.period) g.period = rec.period;
+    if (rec.firstDownbeat !== undefined && rec.firstDownbeat !== null) {
+      g.firstDownbeat = rec.firstDownbeat;
+      if (g.autoDownbeat === undefined) g.autoDownbeat = rec.firstDownbeat;
+    }
+    if (rec.manualDownbeat !== undefined && rec.manualDownbeat !== null) {
+      g.manualDownbeat = rec.manualDownbeat;
+    }
+    if (rec.downbeatManual) g.downbeatManual = true;
+    if (rec.manualBpm) g.manualBpm = true;
+    /* 记过的就是确定的，别再让后台自动分析覆盖 */
+    g.dbSure = true;
+    return true;
+  }
+  function bgForget(d) {
+    const k = bgKeyOf(d);
+    if (!k) return false;
+    const all = bgLoadAll();
+    if (!all[k]) return false;
+    delete all[k];
+    bgSaveAll(all);
+    return true;
+  }
+
   /* ---------- 分析 ---------- */
   /* 峰值包络。
      j += 6 而不是 j += 3：抽样间隔翻倍，峰值几乎不变（包络只取每桶最大值），
@@ -5303,6 +5870,7 @@ const AudioEngine = (function () {
               dbConf: db ? db.conf : 0,
               dbSure: dbSure,                   /* 置信度够不够（不够就别画小节线） */
               firstDownbeat: firstDownbeat,     /* 第一个 downbeat 在曲内的秒数 */
+              autoDownbeat: firstDownbeat,      /* 自动检测的原值（手动改过可复位回来） */
               anchorTime: res.anchorTime,       /* 锚定到的真实底鼓时刻（秒） */
               anchorBeat: res.anchorBeat,       /* 它是第几个拍 */
               bar: res.period * 4               /* 一小节长度（秒） */
@@ -7365,6 +7933,7 @@ const AudioEngine = (function () {
       d.buffer = buffer;
       d.dur = buffer.duration;
       d.name = name || '未命名';
+      d.fileSize = (known && known.size) || 0;   /* 文件大小，用于 beat grid 记忆的指纹 */
       d.peaks = peaksOf(buffer, 1200);      /* 概览层 */
       d.wave = peaksOf(buffer, 8000);       /* 局部滚动层，8 秒窗口才有分辨率 */
       /* 频段能量：lite 档不画彩色波形（单色即可），整项跳过 —— 省掉一大笔运算 */
@@ -7389,6 +7958,7 @@ const AudioEngine = (function () {
       d.demo = !!(known && known.demo);     /* 内置练习曲标记：关卡据此判定「标准曲」 */
       d.hotcues = [null, null, null, null, null, null, null, null];
       d.loop = { on: false, start: 0, len: 0 };
+      d.syncOn = false;               /* 换曲解除同步锁，避免新歌一带上就跟着旧 BPM 跑 */
       d.autoRepeat = false;           /* 换歌清掉整曲循环，避免新歌一载入 4 BEAT 灯就亮 */
       d.cuePoint = 0; d.cueSet = false;
       d.cfxType = 'filter'; d.cfx = 0;
@@ -7404,6 +7974,8 @@ const AudioEngine = (function () {
       d.rangeIdx = 0;
       if (d.nodes) applyCfx(d);
       applyFx();                      /* 新曲 BPM 变了，特效拍时值重新对齐 */
+      /* 尝试恢复这首歌上次手动调过的 beat grid（下次载入还记得） */
+      try { bgRestore(d); } catch (e) {}
     },
     hasTrack: function (id) { return !!decks[id].buffer; },
     isDemo: function (id) { return !!decks[id].demo; },
@@ -7583,6 +8155,7 @@ const AudioEngine = (function () {
         dbOffset: keepOffset,
         dbConf: keepConf
       };
+      bgSave(d);                       /* BPM 手动改过 → 记住 */
       return true;
     },
     getManualBpm: function (id) {
@@ -7593,7 +8166,40 @@ const AudioEngine = (function () {
       const d = decks[id];
       if (!d || !d.grid) return false;
       d.grid.manualDownbeat = sec;
+      d.grid.firstDownbeat = sec;      /* 波形/量化/对齐都读 firstDownbeat，同步更新 */
       d.grid.downbeatManual = true;
+      return true;
+    },
+    /* 手动挪小节线：dir = +1 往后挪一拍 / -1 往前挪一拍。
+       真机 rekordbox 的 beat grid 微调就是干这个 —— 机器判错了人自己纠正。 */
+    nudgeDownbeat: function (id, dir) {
+      const d = decks[id];
+      if (!d || !d.grid) return null;
+      const g = d.grid;
+      const per = g.period || (d.bpm > 0 ? 60 / d.bpm : 0);
+      if (!per) return null;
+      const cur = (g.manualDownbeat !== undefined && g.manualDownbeat !== null) ? g.manualDownbeat
+                : ((g.firstDownbeat !== undefined && g.firstDownbeat !== null) ? g.firstDownbeat
+                : (g.phase || 0));
+      let next = cur + dir * per;
+      /* 保持在曲内，且至少 0 */
+      if (next < 0) next += (Math.ceil(-next / per) + 1) * per;
+      if (next > d.dur) next -= Math.floor(next / per) * per;
+      g.manualDownbeat = next;
+      g.firstDownbeat = next;
+      g.downbeatManual = true;
+      bgSave(d);                       /* 记住，下次载入同一首歌自动恢复 */
+      return next;
+    },
+    /* 复位回自动检测的小节头（清掉手动覆盖） */
+    resetDownbeat: function (id) {
+      const d = decks[id];
+      if (!d || !d.grid) return false;
+      delete d.grid.manualDownbeat;
+      d.grid.downbeatManual = false;
+      /* firstDownbeat 回退到自动检测值（若原本有记录） */
+      if (d.grid.autoDownbeat !== undefined) d.grid.firstDownbeat = d.grid.autoDownbeat;
+      bgSave(d);                       /* 复位后若已无手动项，会从记忆里清掉这条 */
       return true;
     },
     clearManualDownbeat: function (id) {
@@ -7821,60 +8427,110 @@ const AudioEngine = (function () {
         d.startOffset = p0; d.startCtx = ctx.currentTime;
         if (d.source) d.source.playbackRate.setTargetAtTime(rate(d), ctx.currentTime, 0.02);
       }
-      /* ===== 相位对齐 =====
-         用「拍内偏移」对齐：算出另一路此刻距离上一个拍点多远，
-         再把本路挪到「它自己的拍点 + 同样的偏移」。
-         DP 给出的价值是准确的 phase 与 period（每拍时间戳的中位间隔），
-         而不是逐拍查表 —— 逐拍查表会因为 DP 的 ±10ms 抖动而在换拍时跳变，
-         反而制造出 20~80ms 的假误差（实测过）。 */
+      /* ===== 相位对齐（BeatTracker「最近拍吸附」思路）=====
+         核心：用每一拍的真实时间戳（grid.beats）算出两路各自的「拍摄相位」，
+         把副台拍到主台最近的同一拍内相位上。相比「phase 单点 + period 反推」，
+         直接查 beats 数组能拿到精确到 ±1ms 的拍点，不积累 DP 抖动。 */
       if (!d.loop.on) {
+        const oBeats = (o.grid && o.grid.beats && o.grid.beats.length >= 8) ? o.grid.beats : null;
+        const dBeats = (d.grid && d.grid.beats && d.grid.beats.length >= 8) ? d.grid.beats : null;
+
+        /* 主台的「此刻拍内相位」：posOfDeck(o) 落在 oBeats 里最近哪一拍之后、偏差多少 */
+        const po = posOfDeck(o), pd = posOfDeck(d);
+        /* 统一锚点：小节头（firstDownbeat），单位 = 一小节（bar）。红线吸红线。 */
         const rO = rate(o), rD = rate(d);
-        const perO = 60 / (o.bpm * rO);        /* A 的真实拍长（秒） */
-        const perD = 60 / (d.bpm * rD);        /* B 的真实拍长（秒） */
-        const phO = (o.grid && o.grid.ok) ? o.grid.phase : 0;
-        const phD = (d.grid && d.grid.ok) ? d.grid.phase : 0;
-
-        /* ---- 拍内相位（0~1）----
-           用「已经播了几拍」的小数部分表示，无量纲。
-           ★ 注意：分子分母都必须用「曲子时间」拍长（grid.period），
-           不能用 perO/perD（真实秒）—— pos 是曲子时间，
-           两者量纲不同，rate≠1 时会系统性偏 1.6%。 */
-        const gpO = (o.grid && o.grid.period) || perO;
-        const gpD = (d.grid && d.grid.period) || perD;
-        let beatsA = (posOfDeck(o) - phO) / gpO;
-        let fracA = beatsA - Math.floor(beatsA);
-        if (fracA < 0) fracA += 1;
-
-        /* ---- 把 B 挪到「B 当前这一拍 + 与 A 相同的拍内相位」----
-           ★ 这是本次修正的核心：
-           旧代码用 beatsB = round(beatsA - fracA)，也就是拿「A 的拍序号」
-           去定位 B 的曲内位置。但 A 和 B 在各自曲子里的播放进度无关，
-           这个拍序号对 B 没有意义 —— 结果是每点一次 SYNC，
-           B 就被扔到另一个位置，相位越点越偏（实测 -3 → -14 → -24 → -35ms）。
-
-           正确做法：B 保持在自己当前那一拍（不跳拍），
-           只把拍内相位对齐到 A 的相位。
-           这样每点一次都只会把误差压小，天然收敛到 0。 */
-        let beatsD = (posOfDeck(d) - phD) / gpD;
-        let curBeatD = Math.floor(beatsD);          /* B 当前是第几拍 */
-        /* 若 B 刚好压在拍点前一点点（比如 frac 0.99），挪到下一拍更近 */
-        let fracD = beatsD - curBeatD;
-        if (fracD > 0.5) curBeatD += 1;
-
-        let target = phD + (curBeatD + fracA) * gpD;
-
-        /* 越界保护：落到曲子范围外就用最近合法值 */
+        const gpO = (o.grid && o.grid.period) || (60 / (o.bpm * rO));
+        const gpD = (d.grid && d.grid.period) || (60 / (d.bpm * rD));
+        const phO = (o.grid && o.grid.firstDownbeat !== undefined && o.grid.firstDownbeat !== null) ? o.grid.firstDownbeat : ((o.grid && o.grid.ok) ? o.grid.phase : 0);
+        const phD = (d.grid && d.grid.firstDownbeat !== undefined && d.grid.firstDownbeat !== null) ? d.grid.firstDownbeat : ((d.grid && d.grid.ok) ? d.grid.phase : 0);
+        const barO = gpO * 4, barD = gpD * 4;
+        /* A 的小节内相位（0~1） */
+        let barA = (po - phO) / barO; let fracA = barA - Math.floor(barA); if (fracA < 0) fracA += 1;
+        /* B 的最近小节头 + 吸附到「同一小节内相位」 */
+        let barPosD = (pd - phD) / barD; let curBarD = Math.floor(barPosD);
+        let fracD = barPosD - curBarD; if (fracD > 0.5) curBarD += 1;
+        let target = phD + (curBarD + fracA) * barD;
         const maxT = (d.dur || 0) - 0.02;
         if (target < 0 || target > maxT) {
-          /* 退回：只修相位差，保持弧度最小 */
-          let oInto = (posOfDeck(o) - phO) % gpO;
-          if (oInto < 0) oInto += gpO;
-          const dBase = Math.floor((posOfDeck(d) - phD) / gpD) * gpD + phD;
-          target = dBase + (oInto / gpO) * gpD;
+          target = phD + Math.floor(barPosD) * barD + fracA * barD;
         }
         seek(d, Math.max(0, Math.min(target, maxT)));
       }
       return true;
+    },
+    /* ===== 全锁同步态管理 =====
+       syncOn = true 的台持续跟随另一路：BPM + 相位都自动维持，不用再点。
+       这是真机「点一下就锁死、一直生效」的行为，和一次性的 syncTo 区分开。 */
+    getSyncOn: function (id) { return !!decks[id].syncOn; },
+    setSyncOn: function (id, on) { decks[id].syncOn = !!on; },
+    /* 主台（MASTER）管理：设某台为主时，另一台自动脱离同步（不再跟旧的） */
+    getMaster: function () { return masterId; },
+    setMasterDeck: function (id) {
+      if (id !== 'deckA' && id !== 'deckB') return masterId;
+      const other = id === 'deckA' ? 'deckB' : 'deckA';
+      masterId = id;
+      /* 成为主台的这台不可能「跟随自己」，清掉它的同步态 */
+      decks[id].syncOn = false;
+      /* 另一台保持原有同步态（如果它开着 SYNC，就自动改为跟新主台） */
+      return masterId;
+    },
+    /* 持续校正一步：渲染循环每帧调。只在同步态 + 两路都有歌时生效。
+       返回校正类型：'bpm'（重对齐了速度）/ 'phase'（微调了相位）/ null（无需动） */
+    syncFollow: function (id) {
+      const d = decks[id];
+      if (!d.syncOn || !d.buffer || !d.playing || !ctx) return null;
+      /* 跟随「主台（MASTER）」，而不是硬编码的另一台 */
+      const oId = masterId;
+      if (oId === id) return null;          /* 自己就是主台，不需要跟随 */
+      const o = decks[oId];
+      if (!o.buffer || !o.playing) return null;
+      if (!d.bpm || !o.bpm) return null;
+      /* 1) BPM 漂了（用户推了副台 pitch）→ 一次 syncTo 重对齐速度。
+         注意：这里也绝不能每帧跑，必须防抖。 */
+      const targetBpm = o.bpm * rate(o);
+      const curBpm = d.bpm * rate(d);
+      const now = ctx.currentTime;
+      if (Math.abs(curBpm / targetBpm - 1) > 0.0005 && (now - d.syncLastSeek) > 0.3) {
+        this.syncTo(id, oId);
+        d.syncLastSeek = now;
+        return 'bpm';
+      }
+      /* 2) 相位对齐：锚定「小节头 firstDownbeat」，单位 = 一小节（4 拍）。
+         这样 B 的红线（小节头）才吸 A 的红线，而不是拍头吸拍头。 */
+      const rO = rate(o), rD = rate(d);
+      const gpO = (o.grid && o.grid.period) || (60 / (o.bpm * rO));
+      const gpD = (d.grid && d.grid.period) || (60 / (d.bpm * rD));
+      /* 小节锚点：优先 firstDownbeat，退回到 phase */
+      const phO = (o.grid && o.grid.firstDownbeat !== undefined && o.grid.firstDownbeat !== null) ? o.grid.firstDownbeat : ((o.grid && o.grid.ok) ? o.grid.phase : 0);
+      const phD = (d.grid && d.grid.firstDownbeat !== undefined && d.grid.firstDownbeat !== null) ? d.grid.firstDownbeat : ((d.grid && d.grid.ok) ? d.grid.phase : 0);
+      const barO = gpO * 4, barD = gpD * 4;
+      let fracO = (posOfDeck(o) - phO) / barO; fracO -= Math.floor(fracO);
+      let fracD = (posOfDeck(d) - phD) / barD; fracD -= Math.floor(fracD);
+      let diff = (fracO - fracD) * barD;
+      if (diff > barD / 2) diff -= barD;
+      if (diff < -barD / 2) diff += barD;
+      /* 死区：±4ms 内不动，避免抖动 */
+      if (Math.abs(diff) < 0.004) return null;
+      /* 相位差较大（> 40ms，明显跑拍）→ seek 精确吸附一次，且严格防抖（≥0.3s 一次） */
+      if (Math.abs(diff) > 0.04 && (now - d.syncLastSeek) > 0.3) {
+        this.syncTo(id, oId);
+        d.syncLastSeek = now;
+        return 'phase-seek';
+      }
+      /* 小偏差（4~40ms）→ 用 source.playbackRate 瞬时微调追平，绝不 seek。
+         这不会让进度跳：只给 rate 加一个很轻的偏移，追到接近 0 就复位。 */
+      const s = d.source;
+      if (s) {
+        const CHASE = 0.15;   /* 追平时长：偏差 40ms 时 rate 偏 27%，听得出一点变调但短暂 */
+        const bias = clamp(diff / CHASE, -0.25, 0.25);
+        try { s.playbackRate.setTargetAtTime(rate(d) * (1 + bias), now, 0.03); } catch (e) {}
+        /* 记一个计时器，追平后（约 150ms）复位到正常 rate */
+        if (d.syncChaseTimer) clearTimeout(d.syncChaseTimer);
+        d.syncChaseTimer = setTimeout(function () {
+          if (d.source) try { d.source.playbackRate.setTargetAtTime(rate(d), ctx.currentTime, 0.03); } catch (e) {}
+        }, 160);
+      }
+      return 'phase';
     },
     /* TRIM / EQ / CFX */
     setTrim: function (id, db) {
@@ -8211,6 +8867,8 @@ const AudioEngine = (function () {
     recordSeconds: function () { return recStartedAt ? (Date.now() - recStartedAt) / 1000 : 0; },
     setLoop: function (id, start, len) {
       const d = decks[id];
+      /* SLIP：开循环时，幽灵从「即将循环的入点」开始按原速走 */
+      if (d.slipOn) { d.slipGhost = Math.max(0, start); d.slipGhostT = ctx ? ctx.currentTime : 0; }
       d.loop = { on: true, start: Math.max(0, start), len: Math.max(0.05, len) };
       if (d.source) { d.source.loop = true; d.source.loopStart = d.loop.start; d.source.loopEnd = d.loop.start + d.loop.len; }
       const p = posOfDeck(d);
@@ -8232,14 +8890,54 @@ const AudioEngine = (function () {
     },
     beatLen: function (id) { return beatLen(decks[id]); },
     quantize: function (id, t) {
-      const b = beatLen(decks[id]);
+      const d = decks[id];
+      const g = d.grid;
+      /* 正确做法：对齐到「真实拍点」，而不是假设 0 秒是拍点。
+         锚点优先级：firstDownbeat（小节头，最准）→ phase（第一拍）→ 0。
+         单位用 grid.period（曲子时间拍长），因为 t 是曲内时间。 */
+      if (g && g.period && g.period > 0.05) {
+        const anchor = (g.firstDownbeat !== undefined && g.firstDownbeat !== null) ? g.firstDownbeat
+                     : ((g.phase !== undefined && g.phase !== null) ? g.phase : 0);
+        const n = Math.round((t - anchor) / g.period);
+        return Math.max(0, anchor + n * g.period);
+      }
+      /* 没有网格信息：退回按拍长四舍五入（至少能吸到整数拍） */
+      const b = beatLen(d);
       return b ? Math.round(t / b) * b : t;
+    },
+    /* BEAT JUMP：按网格跳 N 拍（真机逻辑）。
+       先吸附到「当前所在的那一拍」，再精确跳 N 个整拍 —— 跳完必落在网格上。 */
+    beatJump: function (id, beats) {
+      const d = decks[id];
+      const g = d.grid;
+      const cur = posOfDeck(d);
+      if (g && g.period && g.period > 0.05) {
+        const anchor = (g.firstDownbeat !== undefined && g.firstDownbeat !== null) ? g.firstDownbeat
+                     : ((g.phase !== undefined && g.phase !== null) ? g.phase : 0);
+        /* 当前处在第几拍（取整 = 吸附到最近拍）*/
+        const n = Math.round((cur - anchor) / g.period);
+        const target = anchor + (n + beats) * g.period;
+        seek(d, Math.max(0, Math.min(target, d.dur - 0.02)));
+        return target;
+      }
+      /* 无网格：退回按拍长跳 */
+      const b = beatLen(d);
+      const target = cur + beats * b;
+      seek(d, Math.max(0, Math.min(target, d.dur - 0.02)));
+      return target;
     },
     setHotcue: function (id, i, t) { decks[id].hotcues[i] = t; },
     getHotcue: function (id, i) { return decks[id].hotcues[i]; },
     clearHotcue: function (id, i) { decks[id].hotcues[i] = null; },
     setCue: function (id, t) { const d = decks[id]; d.cuePoint = t; d.cueSet = true; },
     getCue: function (id) { return decks[id].cuePoint; },
+    /* 真机式搓碟：连续速率，正负双向。速率 0 = 定住不出声，
+       松手后由 scrEnd 决定是否从当前位置接着播。 */
+    scrStart: function (id) { return scrStart(decks[id]); },
+    scrRate: function (id, r) { scrRate(decks[id], clamp(r, -4, 4)); },
+    scrRelease: function (id) { scrRelease(decks[id]); },
+    scrStop: function (id) { scrStop(decks[id]); },
+    scrOn: function (id) { const d = decks[id]; return !!(d && d.scr && d.scr.on); },
     scrubBegin: function (id) {
       const d = decks[id];
       const was = d.playing;
@@ -8326,11 +9024,78 @@ const AudioEngine = (function () {
       }
     },
     getKey: function (id) { return decks[id].keyRate; },
+    /* ===== SLIP 滑移模式 =====
+       开启后：幽灵播放头（slipGhost）按正常速率持续前进，不受 LOOP/搓碟影响。
+       退出 LOOP / 搓碟松手时，跳回「本该播到的位置」，整体进度不被打乱。 */
+    setSlip: function (id, on) {
+      const d = decks[id];
+      d.slipOn = !!on;
+      if (d.slipOn) {
+        d.slipGhost = posOfDeck(d);
+        d.slipGhostT = ctx ? ctx.currentTime : 0;
+      }
+      return d.slipOn;
+    },
+    getSlip: function (id) { return !!decks[id].slipOn; },
+    /* 幽灵当前位置：从锚点按正常速率推进，超出曲长回绕到 0 */
+    slipGhostPos: function (id) {
+      const d = decks[id];
+      if (!d.slipOn || !d.buffer) return posOfDeck(d);
+      const el = ctx ? Math.max(0, ctx.currentTime - d.slipGhostT) : 0;
+      let g = d.slipGhost + el * rate(d);
+      if (d.dur > 0.02 && g >= d.dur) g = g % d.dur;
+      return Math.max(0, Math.min(g, d.dur));
+    },
+    /* 退出 LOOP/搓碟：若 SLIP 开，跳回幽灵位置并重置幽灵。
+       注意：必须先把循环关掉再 seek，否则 seek 后又被循环区拉回。 */
+    slipRecall: function (id) {
+      const d = decks[id];
+      if (!d.slipOn || !d.buffer) return false;
+      const g = this.slipGhostPos(id);
+      /* 先解除循环约束 */
+      if (d.loop && d.loop.on) {
+        d.loop.on = false;
+        if (d.source) d.source.loop = false;
+      }
+      seek(d, g);
+      d.slipGhost = g; d.slipGhostT = ctx ? ctx.currentTime : 0;
+      return true;
+    },
+    /* 当前「实际音调偏移」半音数：rate 变化 = 速度×音调，换算成半音 */
+    getKeySemi: function (id) {
+      const d = decks[id];
+      const r = rate(d);
+      return r > 0 ? 12 * Math.log(r) / Math.LN2 : 0;
+    },
+    /* 设定「实际音调偏移」N 半音：
+       rate 目标 = 2^(N/12)，即 (1+pitch/100)*keyRate = 2^(N/12)
+       → keyRate = 2^(N/12) / (1+pitch/100) */
+    setKeySemi: function (id, semi) {
+      const d = decks[id];
+      const s = clamp(isFinite(semi) ? semi : 0, -12, 12);
+      const pitchFactor = 1 + d.pitch / 100;
+      const target = Math.pow(2, s / 12);
+      const nr = pitchFactor > 0.1 ? target / pitchFactor : target;
+      const p0 = posOfDeck(d);
+      d.keyRate = nr;
+      if (ctx && d.playing) {
+        d.startOffset = p0; d.startCtx = ctx.currentTime;
+        if (d.source) d.source.playbackRate.setTargetAtTime(rate(d), ctx.currentTime, 0.02);
+      }
+      return d.keyRate;
+    },
     setActiveLoop: function (id, a) { decks[id].activeLoop = a; },
     getActiveLoop: function (id) { return decks[id].activeLoop; },
     setMemoryLoop: function (id, l) { decks[id].memoryLoop = l || null; },
     getMemoryLoop: function (id) { return decks[id].memoryLoop || null; },
     getCross: function () { return cross; },
+    getCrossCurve: function () { return crossCurve; },
+    setCrossCurve: function (c) {
+      if (c !== 'constant' && c !== 'sharp' && c !== 'smooth') return crossCurve;
+      crossCurve = c;
+      applyCross();
+      return crossCurve;
+    },
     consumeBeat: function (id) {
       const d = decks[id];
       if (!d.playing || !d.bpm) return false;
@@ -8905,6 +9670,22 @@ const KeyTool = (function () {
     return null;
   }
   function camelot(k) { return TO_CAMELOT[k] || ''; }
+  /* Camelot 相容度：返回 0=完美(同码 / 相邻数字 / 大小调互换)，1=尚可(差1)，
+     2=勉强(差2)，3+=不配。没有有效码返回 null。
+     Camelot 码形如 "8A" / "5B"：数字 1~12 绕圈，A=小调、B=大调。 */
+  function compat(ca, cb) {
+    if (!ca || !cb) return null;
+    var ma = /^(\d+)([AB])$/.exec(ca), mb = /^(\d+)([AB])$/.exec(cb);
+    if (!ma || !mb) return null;
+    var na = +ma[1], na2 = mb ? +mb[1] : 0, la = ma[2], lb = mb[2];
+    /* 同字母时数字绕圈最短距离；不同字母（A↔B）为相对大/小调，同数字=完美 */
+    var dNum = Math.abs(na - na2); dNum = Math.min(dNum, 12 - dNum);
+    if (la !== lb) {
+      /* A↔B：只有同一个数字才算完美（相对大小调） */
+      return dNum === 0 ? 0 : (dNum <= 1 ? 2 : 3);
+    }
+    return dNum;   /* 0 完美，1 尚可，2 勉强，≥3 不配 */
+  }
 
   /* ---------- 二进制小工具 ---------- */
   function ss(u8, o) { return (u8[o] << 21) | (u8[o + 1] << 14) | (u8[o + 2] << 7) | u8[o + 3]; }
@@ -9180,6 +9961,7 @@ const KeyTool = (function () {
   return {
     norm: norm,
     camelot: camelot,
+    compat: compat,
     fromTags: fromTags,
     analyze: analyzeBuffer
   };
@@ -9436,6 +10218,11 @@ const UI = (function () {
     const n = Math.round(semi);
     return KEY_NAMES[((i + n) % 12 + 12) % 12] + (minor ? 'm' : '');
   }
+  /* 桥接给 BeatStack（不同作用域）读调性 */
+  window.__getDeckKey = function (id) { return deckKey[id] || ''; };
+  window.__getDeckKeySrc = function (id) { return deckKeySrc[id] || ''; };
+  /* 桥接：自动化测试用，走真实载入流程 */
+  window.__labLoadDemo = function (deck, id) { try { labLoadDemo(deck, id); } catch (e) {} };
 
   /* ===== 已知曲目的固定网格 =====
      这两首是关卡练习曲（demo/01-Kush.mp3、demo/04-808.mp3）。
@@ -9448,8 +10235,10 @@ const UI = (function () {
      换别的歌不受影响，还是走自动分析。 */
   const FIXED_GRIDS = {
     '01-Kush.mp3':  { bpm: 125.0,  firstBeat: 0.27, period: 0.48000, mainAt: 61.71, key: 'Am',
+                      firstDownbeat: 0.981,   /* 真实小节头（detectDownbeat 实测） */
                       title: 'Kush · 125 BPM', file: 'demo/01-Kush.mp3' },
     '04-808.mp3':   { bpm: 124.8,  firstBeat: 0.49, period: 0.48077, mainAt: 61.00, key: '',
+                      firstDownbeat: 0.965,   /* 真实小节头（detectDownbeat 实测） */
                       title: '808 · 124.8 BPM', file: 'demo/04-808.mp3' }
   };
   /* 工具台用的「真实练习曲」列表：这两首就是闯关用的那两首 */
@@ -9482,7 +10271,7 @@ const UI = (function () {
         const fg = fixedGridFor(file.name);
         if (fg) {
           AudioEngine.setBuffer(deck, buf, file.name.replace(/\.[^.]+$/, ''),
-            { bpm: fg.bpm, phase: fg.firstBeat });
+            { bpm: fg.bpm, phase: fg.firstBeat, size: file.size });
           const d = AudioEngine.__deck ? AudioEngine.__deck(deck) : null;
           if (d && d.grid) {
             d.grid.period = fg.period;
@@ -9491,9 +10280,11 @@ const UI = (function () {
             d.grid.dbSure = true;
             d.grid.dp = true;
             d.grid.fixed = true;
+            /* 真实小节头：对拍和画红线都锚定这个，红线才吸红线 */
+            if (fg.firstDownbeat !== undefined) d.grid.firstDownbeat = fg.firstDownbeat;
           }
         } else {
-          AudioEngine.setBuffer(deck, buf, file.name.replace(/\.[^.]+$/, ''));
+          AudioEngine.setBuffer(deck, buf, file.name.replace(/\.[^.]+$/, ''), { size: file.size });
         }
         syncHotcueDots(deck);            /* 换曲后清掉上一首残留的打击垫小灯 */
         const token = ++deckKeyToken[deck];
@@ -10205,10 +10996,13 @@ const UI = (function () {
   /* 统一「退出循环」：同时撤掉 ACTIVE 待用标记，否则播头一进区间马上又循环，
      用户会觉得 EXIT 按了没反应、灯也不灭。 */
   function exitLoop(p) {
+    /* SLIP：退出循环时跳回幽灵位置（"本该播到哪"），整体进度不被打乱 */
+    const slipped = AudioEngine.slipRecall(p);
     AudioEngine.clearLoop(p);
     AudioEngine.setActiveLoop(p, null);
     loopPending[p] = null;
     syncDeck(p);
+    if (slipped) toast('SLIP：已跳回本该播到的位置', 1200);
   }
   function beat4(p) {
     if (!AudioEngine.hasTrack(p)) { toast('先载入歌曲', 1200); return; }
@@ -11841,8 +12635,8 @@ const UI = (function () {
     }
     const fwd = i < 4;
     const beats = [1, 2, 4, 8][i % 4];
-    const to = AudioEngine.getPosition(p) + (fwd ? 1 : -1) * b * beats;
-    AudioEngine.seek(p, clamp(to, 0, AudioEngine.getDuration(p) - 0.05));
+    /* 按网格跳：先吸附到当前拍，再精确跳 N 拍（跳完必落在网格上） */
+    AudioEngine.beatJump(p, (fwd ? 1 : -1) * beats);
     padLabel(p, i, (fwd ? '+' : '−') + beats);
     syncDeck(p);
     toast((fwd ? '向前 ' : '向后 ') + beats + ' 拍', 700);
@@ -11860,22 +12654,70 @@ const UI = (function () {
       return;
     }
     if (!AudioEngine.hasTrack(p)) { toast('先载入歌曲', 1200); return; }
-    const other = p === 'deckA' ? 'deckB' : 'deckA';
-    if (!AudioEngine.hasTrack(other)) { toast('另一侧没有歌曲，无法同步', 1600); return; }
-    /* ★ 关键修复：这里原来调用 applyPitch(p, ...)，而 applyPitch 内部有
-         const val = Math.round(clamp(v, -lim, lim) * 10) / 10;
-       它把 pitch 四舍五入到 0.1% —— 125→127 需要 -1.5748%，被改成 -1.6%。
-       而 syncTo 的相位对齐是按「精确的 -1.5748%」算的，
-       速度一变，算好的位置立刻偏掉：
-         直调 syncTo  → pitch -1.5748%, 相位 -3ms ✅
-         走按钮       → pitch -1.6%,    相位 -79ms ❌
-       而且每点一次都用新的四舍五入值重算，所以相位忽左忽右、不会收敛。
-
-       现在改成只调 syncPitchUi（纯刷新界面、不写回引擎），
-       引擎里的精确 pitch 保持不变。 */
-    AudioEngine.syncTo(p, other);
+    /* 跟随「主台（MASTER）」，而不是固定另一台 */
+    const master = AudioEngine.getMaster();
+    if (master === p) {
+      toast('这一台就是主台（MASTER），要同步请先切主台到另一台', 2200);
+      return;
+    }
+    if (!AudioEngine.hasTrack(master)) { toast('主台没有歌曲，无法同步', 1600); return; }
+    /* 已经是同步态 → 再点 = 关闭同步（解除锁） */
+    if (AudioEngine.getSyncOn(p)) {
+      AudioEngine.setSyncOn(p, false);
+      AudioEngine.setNudge(p, 0);           /* 顺带把相位微调归零，避免残留偏移 */
+      paintSyncLamp(p, false);
+      toast('已解除同步（' + (p === 'deckA' ? 'A' : 'B') + ' 恢复手动）', 1400);
+      return;
+    }
+    /* 打开同步：先对齐一次，再进入持续跟随态 */
+    AudioEngine.syncTo(p, master);
+    AudioEngine.setSyncOn(p, true);
     syncPitchUi(p);
-    toast('已同步到 ' + (other === 'deckA' ? 'A' : 'B') + ' 路 BPM', 1400);
+    AudioEngine.setNudge(p, 0);
+    paintSyncLamp(p, true);
+    toast('已锁定同步到 ' + (master === 'deckA' ? 'A' : 'B') + '（持续自动对拍，再点解除）', 1800);
+  }
+  /* MASTER 按钮：点一下把自己设为主台 */
+  function setMasterDeck(p) {
+    const cur = AudioEngine.getMaster();
+    if (cur === p) { toast('这一台已经是主台（MASTER）', 1200); return; }
+    AudioEngine.setMasterDeck(p);
+    /* 两台灯都刷新：新主台亮、另一台灭 */
+    paintMasterLamp('deckA');
+    paintMasterLamp('deckB');
+    /* 原来跟随旧主台的那台（现在是 p）如果开着 SYNC，需要重对齐到新主台 */
+    const other = p === 'deckA' ? 'deckB' : 'deckA';
+    if (AudioEngine.getSyncOn(other) && AudioEngine.hasTrack(p)) {
+      AudioEngine.syncTo(other, p);
+      syncPitchUi(other);
+    }
+    toast('MASTER 切到 ' + (p === 'deckA' ? 'A' : 'B') + ' 台', 1400);
+  }
+  function paintMasterLamp(p) {
+    const btn = document.getElementById(p + '-master');
+    if (btn) btn.classList.toggle('master-on', AudioEngine.getMaster() === p);
+  }
+  /* SLIP 开关 */
+  function toggleSlip(p) {
+    if (!AudioEngine.hasTrack(p)) { toast('先载入歌曲', 1200); return; }
+    const on = !AudioEngine.getSlip(p);
+    AudioEngine.setSlip(p, on);
+    paintSlipLamp(p, on);
+    toast(on ? 'SLIP 开：LOOP/搓碟时整体进度继续走，松手跳回本该播到的位置'
+             : 'SLIP 关', on ? 2400 : 1000);
+  }
+  function paintSlipLamp(p, on) {
+    const btn = document.getElementById(p + '-slip');
+    if (btn) btn.classList.toggle('slip-on', !!on);
+  }
+  /* 同步态亮灯：SYNC 按钮加 lit（常亮），解除时熄灭 */
+  function paintSyncLamp(p, on) {
+    const btn = document.getElementById(p + '-sync');
+    if (btn) btn.classList.toggle('lit', on);
+    /* 双轨浮层里的 SYNC 按钮也同步亮 */
+    try {
+      if (window.__BeatStackSync && window.__BeatStackSync.setLamp) window.__BeatStackSync.setLamp(on);
+    } catch (e) {}
   }
   /* 只刷新音调推子的界面，不碰引擎里的精确 pitch 值 */
     function syncPitchUi(p) {
@@ -12063,6 +12905,8 @@ const UI = (function () {
       handlers[p + '-cueloop-prev'] = function () { if (shiftOn(p)) { loopDelete(p); return; } loopScale(p, 0.5); };
       handlers[p + '-cueloop-next'] = function () { if (shiftOn(p)) { loopMemory(p); return; } loopScale(p, 2); };
       handlers[p + '-sync'] = function () { syncDeckTo(p); };
+    handlers[p + '-master'] = function () { setMasterDeck(p); };
+    handlers[p + '-slip'] = function () { toggleSlip(p); };
       PAD_GROUPS.forEach(function (g, i) {
         handlers[p + '-mode-' + g.key] = function () {
           setPadMode(p, shiftOn(p) ? i + 4 : i);
@@ -12443,6 +13287,50 @@ const UI = (function () {
     }
   }
 
+  /* ---------- KEY SHIFT：点半音显示 → 输入半音偏移 ----------
+     注意：本项目底层是 AudioBufferSourceNode，变速必然变调，
+     所以这里调的是「速度+音调一起变」的半音偏移（不是真机那种纯变调 KEY LOCK）。 */
+  let keyEditEl = null;
+  function closeKeyEditor() {
+    if (keyEditEl) { const b = keyEditEl; keyEditEl = null; if (b.parentNode) b.parentNode.removeChild(b); }
+  }
+  function openKeyEditor(p) {
+    closeKeyEditor();
+    const el = document.getElementById(p + '-keyshift');
+    if (!el) return;
+    const cur = AudioEngine.getKeySemi(p);   /* 当前半音偏移（含 pitch 带来的偏移） */
+    const box = document.createElement('input');
+    box.type = 'text';
+    box.className = 'bpm-edit';
+    box.value = (cur > 0 ? '+' : '') + cur.toFixed(1);
+    box.setAttribute('inputmode', 'decimal');
+    document.body.appendChild(box);
+    const r = el.getBoundingClientRect();
+    box.style.left = Math.round(r.left - 6) + 'px';
+    box.style.top = Math.round(r.top - 3) + 'px';
+    box.style.width = '56px';
+    keyEditEl = box;
+    box.focus(); box.select();
+    let done = false;
+    const commit = function (ok) {
+      if (done) return; done = true;
+      const v = parseFloat(box.value.replace(/[^0-9.+\-]/g, ''));
+      closeKeyEditor();
+      if (!ok || !isFinite(v)) return;
+      const clamped = Math.max(-12, Math.min(12, v));
+      AudioEngine.setKeySemi(p, clamped);
+      syncDeck(p);
+      toast('KEY ' + (clamped > 0 ? '+' : '') + clamped.toFixed(1) + ' 半音' +
+            (Math.abs(clamped) > 0.05 ? '（速度同步改变，见说明）' : '（已还原）'), 1800);
+    };
+    box.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); commit(true); }
+      else if (e.key === 'Escape') { e.preventDefault(); commit(false); }
+      e.stopPropagation();
+    });
+    box.addEventListener('blur', function () { commit(true); });
+  }
+
     function syncDeck(p) {
     const bpmEl = document.getElementById(p + '-bpm');
     if (bpmEl && !bpmEl.dataset.editBound) {
@@ -12452,6 +13340,23 @@ const UI = (function () {
         openBpmEditor(p);
       });
     }
+    /* KEY 半音显示：点击可调整音调偏移 */
+    const ksEl = document.getElementById(p + '-keyshift');
+    if (ksEl && !ksEl.dataset.keyBound) {
+      ksEl.dataset.keyBound = '1';
+      ksEl.style.cursor = 'pointer';
+      ksEl.title = '点击调整音调偏移（半音）';
+      ksEl.addEventListener('click', function (e) {
+        e.stopPropagation();
+        openKeyEditor(p);
+      });
+    }
+    /* MASTER 灯跟随当前主台 */
+    const mBtn = document.getElementById(p + '-master');
+    if (mBtn) mBtn.classList.toggle('master-on', AudioEngine.getMaster() === p);
+    /* SLIP 灯跟随开关 */
+    const sBtn = document.getElementById(p + '-slip');
+    if (sBtn) sBtn.classList.toggle('slip-on', AudioEngine.getSlip(p));
     const playing = AudioEngine.isPlaying(p);
     const play = document.getElementById(p + '-play');
     play.classList.toggle('playing', playing);
@@ -13200,6 +14105,12 @@ const UI = (function () {
       else if (bPlaying) AudioGuard.sample(pb, true);
       else AudioGuard.sample(0, false);
     } catch (e) {}
+    /* 全锁同步：每帧对两路做持续校正（开着同步的台自动跟随另一路） */
+    try {
+      ['deckA', 'deckB'].forEach(function (sid) {
+        if (AudioEngine.getSyncOn && AudioEngine.getSyncOn(sid)) AudioEngine.syncFollow(sid);
+      });
+    } catch (e) {}
     DECK_IDS.forEach(function (p) {
       const dur = AudioEngine.getDuration(p) || 0;
       const t = AudioEngine.getPosition(p);
@@ -13303,6 +14214,14 @@ const UI = (function () {
         '<button id="' + p + '-sync" class="raised round mini-btn soft-orange"></button>' +
         '<div class="sf-unit"><div class="sf-main">BEAT SYNC</div><div class="sf-sub" data-shift-only>TEMPO RANGE</div></div>' +
       '</div>' +
+      '<div class="loop-cell">' +
+        '<button id="' + p + '-master" class="raised round mini-btn master-btn"></button>' +
+        '<div class="sf-unit"><div class="sf-main">MASTER</div><div class="sf-sub">主台</div></div>' +
+      '</div>' +
+      '<div class="loop-cell">' +
+        '<button id="' + p + '-slip" class="raised round mini-btn slip-btn"></button>' +
+        '<div class="sf-unit"><div class="sf-main">SLIP</div><div class="sf-sub">滑移</div></div>' +
+      '</div>' +
     '</div>';
 
     html += '<div id="' + p + '-display" class="deck-display">' +
@@ -13327,13 +14246,13 @@ const UI = (function () {
     '</div>';
 
     html += '<div class="jog-area">' +
-      '<div id="' + p + '-jog-search" class="jog-search">' +
+      '<button id="' + p + '-jog-search" class="jog-search" type="button" data-scr-deck="' + p + '" aria-pressed="false">' +
         '<svg viewBox="0 0 34 16" width="34" height="16" aria-hidden="true">' +
           '<path d="M2 13 A15 15 0 0 1 30 13" fill="none" stroke="#7fb0ff" stroke-width="1.4" stroke-linecap="round"/>' +
           '<path d="M26 8.5 L31 13.5 L26.5 16" fill="none" stroke="#7fb0ff" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>' +
         '</svg>' +
-        '<span class="js-t">SEARCH</span>' +
-      '</div>' +
+        '<span class="js-t">SCRATCH</span>' +
+      '</button>' +
       '<div id="' + p + '-jog" class="jog' + (isB ? ' deckB' : '') + '">' +
         /* 层 1 光晕 */
         '<div id="' + p + '-jog-halo" class="jog-halo"></div>' +
@@ -13747,6 +14666,20 @@ const UI = (function () {
     });
     const xf = document.getElementById('crossfader');
     xf.style.setProperty('--f1', xf.value + '%');
+    /* 交叉推子曲线切换：三个按钮，点哪个就切哪个曲线 */
+    ['sharp', 'constant', 'smooth'].forEach(function (cv) {
+      const btn = document.getElementById('xf-curve-' + cv);
+      if (!btn) return;
+      btn.addEventListener('click', function () {
+        AudioEngine.setCrossCurve(cv);
+        ['sharp', 'constant', 'smooth'].forEach(function (c2) {
+          const b2 = document.getElementById('xf-curve-' + c2);
+          if (b2) b2.classList.toggle('active', c2 === cv);
+        });
+        const names = { sharp: 'SHARP 陡（scratch 快速切）', constant: 'CONSTANT 等功率（默认）', smooth: 'SMOOTH 缓（长混音）' };
+        toast('交叉推子曲线：' + names[cv], 1600);
+      });
+    });
     DECK_IDS.forEach(syncDeck);
     setSelected('deckA');
     fitStage();
@@ -13997,6 +14930,29 @@ const DemoShow = (function () {
   }
   function clearTimers() { while (timers.length) clearTimeout(timers.pop()); }
   function $(id) { return document.getElementById(id); }
+  /* ===== 展示期间锁定面板 =====
+     演示是自动编排的，用户中途点任何控件都会把节奏打乱。
+     所以盖一层透明遮罩在面板上：鼠标点不到下面的按钮，
+     但顶栏的「停止」、展示面板本身、Esc 都还能用。 */
+  function setLock(on) {
+    const mask = $('demoLock'), tag = $('demoLockTag');
+    if (mask) {
+      if (on) {
+        /* 遮罩精确盖住机身面板：顶栏和解说模块都在它之外，天然不受影响 */
+        const panel = $('panel');
+        const r = panel ? panel.getBoundingClientRect() : { left: 0, top: 62, width: innerWidth, height: innerHeight - 62 };
+        mask.style.left = Math.max(0, r.left) + 'px';
+        mask.style.top = Math.max(0, r.top) + 'px';
+        mask.style.width = r.width + 'px';
+        mask.style.height = r.height + 'px';
+      }
+      mask.classList.toggle('on', !!on);
+      mask.setAttribute('aria-hidden', on ? 'false' : 'true');
+    }
+    if (tag) tag.classList.toggle('on', !!on);
+    const sub = $('demoSub');
+    if (sub) sub.classList.toggle('demo-above', !!on);
+  }
   /* ===== 双轨解说 =====
      ① 操作解说（say / sayMeta）—— 跟着音乐步骤走，讲「现在这一步在干什么」。
         面板上半区显示，受音乐时间轴约束。
@@ -14140,7 +15096,7 @@ const DemoShow = (function () {
      所以现在：抽屉标题固定为「这套效果器有什么不一样」，
      三段文案依次追加进同一个抽屉；展开后从第一段到第三段连着读完。
      不再有单独的「查看全部产品介绍」入口。 */
-  const INFO_DRAWER_TITLE = '这套效果器有什么不一样';
+  const INFO_DRAWER_TITLE = '关于这个模拟器';
 
   /* ★ 产品介绍全文：三段固定文案，演示一开始就全部放进抽屉。
      用户要求：「把全部内容都放进抽屉里就行了，可以滚动查看」。
@@ -14150,35 +15106,24 @@ const DemoShow = (function () {
      文案按作者原文，不改一个字。 */
   const INFO_SECTIONS = [
     { title: '这是什么',
-      text: '这是一个网页版的 DJ 模拟器 —— 打开浏览器就能用，不用买任何设备。\n' +
-            '真机上，一套控制器加混音台要几千块，还要装驱动、接线、腾地方。\n' +
-            '这里只需要一个键盘和鼠标。\n' +
-            '但声音是真的：波形、EQ、滤波、混响、回声、音高，\n' +
-            '每一个效果都是浏览器里实时算出来的音频，不是录屏，也不是假动画。\n' +
-            '你现在听到的两个 Deck、混音台、打击垫 —— 全部能真实操作。' },
-    { title: '这套效果器有什么不一样',
-      text: '大部分网页 DJ 模拟器的“效果”只是把声音变个调、加个回音，听着很假。\n' +
-            '这里的每一个效果都是按真机参数做的：\n' +
-            '· 混响用卷积算真实空间，不是简单的“拖尾巴”\n' +
-            '· 滤波是双级 Biquad，右转压闷、左转抽干，和先锋机器一个手感\n' +
-            '· 16 个打击垫采样全是真采样的 riser、horn、人声，不是合成的\n' +
-            '还有那个 CFX 旋钮 —— 很多软件只给你一个“滤波”开关，\n' +
-            '这里是从原声扫到只剩高频，中间每一档都能停。\n' +
-            '接歌最难的不是知道该做什么，是“<b>在该做的时候做得出来</b>”。\n' +
-            '真机上练这一步，你得有设备、有两首同速的歌、还得反复练几小时。\n' +
-            '这里拆成 <b>25 关</b>，每关只练一个动作，做对了绿灯，做错了重来。' },
+      text: '这是一个跑在浏览器里的 DJ 模拟器。打碟的门槛一半在设备：一套控制器加混音台动辄几千上万，很多人还没确认自己是不是真喜欢，就先被价格劝退了。\n' +
+            '这里把入门那一步的成本降到零 —— 一台电脑、一个键盘鼠标，打开就能用。\n' +
+            '它模拟了真机混音台的大部分核心功能：两路 Deck、三段 EQ、交叉推子、循环、热 Cue、打击垫、FX 效果，连 CUE 预听和双输出监听这些操作习惯都尽量还原。' },
+    { title: '它是模拟，不是真机',
+      text: '这一点要先说清楚，免得误会。\n' +
+            '· 声音是浏览器实时算出来的，不是录屏、不是假动画 —— 这是真的\n' +
+            '· 但手感、声卡、时基精度和真实设备仍有差距，部分功能做了取舍\n' +
+            '· 效果器按真机思路设计，混响、滤波、打击垫采样的听感都尽量贴近\n' +
+            '你在这里练的是判断力：什么时候该进第二首、乐句对不对、低频该在哪个拍点交接 —— 这些东西换了真机一样用得上。\n' +
+            '反过来说，搓盘手感、推子的阻尼、声卡的延迟，这些得真机上才有。' },
     { title: '为什么做这个',
-      text: '做这套东西的理由很简单：\n' +
-            '想学接歌的人，第一步总是被设备挡住。\n' +
-            '几千块的机器、装不上的驱动、怕吵到邻居、怕弄坏设备 ——\n' +
-            '这些都不该是学 DJ 的门槛。\n' +
-            '所以这里把整套流程做全了：<b>25 个关卡</b>从载入教到完整接歌，\n' +
-            '两首真实曲子可以随便折腾，效果器按真机参数调的，\n' +
-            '还有一个能自动演示一遍完整接歌的<b>功能展示</b>。\n' +
-            '免费，不用注册，不用买任何硬件。\n' +
-            '建议先用这两首歌练熟，再换成自己的歌。\n' +
-            '—— 祝你玩得开心。' }
+      text: '理由很简单：想学接歌的人，第一步总是被设备挡住。装不上的驱动、怕吵到邻居、怕弄坏设备 —— 这些都不该是学 DJ 的门槛。\n' +
+            '所以这里把整套流程做全了：25 个关卡从载入教到完整接歌，每关只练一个动作，做对了绿灯，做错了重来；内置两首曲子可以随便折腾，还有一个能自动演示完整接歌的功能展示。\n' +
+            '免费，不用注册，不用买任何硬件。它的用途是让你先搞清楚 DJ 是怎么回事、把概念练明白 —— 等真的想投钱买设备时，你已经知道自己要什么了。\n' +
+            '想学、想玩、想先试试水，都合适。' }
   ];
+  /* 落款：单独一行、右对齐，和正文段落区分开 */
+  const INFO_SIGN = '作者 · 赛博DJ-Zhu';
 
   /* 一次性把三段全部写进抽屉（演示开始时调用一次） */
   function fillInfoDrawer() {
@@ -14196,6 +15141,11 @@ const DemoShow = (function () {
       one.innerHTML = '<b>' + it.title + '</b><br>' + it.text.replace(/\n/g, '<br>');
       x.appendChild(one);
     });
+    /* 落款单独一段、右对齐 */
+    const sign = document.createElement('div');
+    sign.className = 'ds-info-sign';
+    sign.textContent = INFO_SIGN;
+    x.appendChild(sign);
 
   }
 
@@ -14538,12 +15488,16 @@ const DemoShow = (function () {
     /* ================= 第 0 步：载入 ================= */
     /* 产品介绍第一条：这是什么（这时候音乐还没响，随便读） */
     sayInfo('这是什么 · 作者 ZHU',
-      '这是一个网页版的 DJ 模拟器 —— 打开浏览器就能用，不用买任何设备。\n\n' +
-      '真机上，一套控制器加混音台要几千块，还要装驱动、接线、腾地方。\n' +
-      '这里只需要一个键盘和鼠标。\n\n' +
-      '但声音是真的：波形、EQ、滤波、混响、回声、音高，' +
-      '每一个效果都是浏览器里实时算出来的音频，不是录屏，也不是假动画。\n' +
-      '你现在听到的两个 Deck、混音台、打击垫 —— 全部能真实操作。');
+      '这是一个跑在浏览器里的 DJ 模拟器 —— 不用买设备，打开就能用。\n\n' +
+      '打碟的门槛一半在设备。一套控制器加混音台动辄几千上万，\n' +
+      '很多人还没确认自己是不是真喜欢，就先被价格劝退了。\n' +
+      '这里把入门那一步的成本降到零：一台电脑、一个键盘鼠标就能上手。\n\n' +
+      '它模拟了真机混音台的大部分核心功能：两路 Deck、三段 EQ、交叉推子、\n' +
+      '循环、热 Cue、打击垫、FX 效果，连 CUE 预听和双输出监听都尽量还原。\n' +
+      '声音是浏览器实时算出来的，不是录屏，也不是假动画。\n\n' +
+      '也要说清楚：它是模拟器，不是真机。手感、声卡延迟和真实设备仍有差距，\n' +
+      '部分功能做了取舍。它适合用来入门、练习和玩 —— 等真想买设备时，\n' +
+      '你已经知道自己要什么了。');
 
     /* ---- 载入两首歌 ----
        如果后台预取已经完成，这里是零等待；
@@ -14628,17 +15582,17 @@ const DemoShow = (function () {
     await hold(t02b, budgetTo(100.0)); if (!live()) return;
 
     /* 产品介绍第二条：效果器 + 教学设计 —— 不占音乐时间轴，自己慢慢讲 */
-    sayInfo('这套效果器有什么不一样 · 作者 ZHU',
-      '大部分网页 DJ 模拟器的“效果”只是把声音变个调、加个回音，听着很假。\n' +
-      '这里的每一个效果都是按真机参数做的：\n' +
-      '· 混响用卷积算真实空间，不是简单的“拖尾巴”\n' +
-      '· 滤波是双级 Biquad，右转压闷、左转抽干，和先锋机器一个手感\n' +
-      '· 16 个打击垫采样全是真采样的 riser、horn、人声，不是合成的\n' +
-      '还有那个 CFX 旋钮 —— 很多软件只给你一个“滤波”开关，' +
-      '这里是从原声扫到只剩高频，中间每一档都能停。\n' +
-      '接歌最难的不是知道该做什么，是“<b>在该做的时候做得出来</b>”。\n' +
-      '真机上练这一步，你得有设备、有两首同速的歌、还得反复练几小时。\n' +
-      '这里拆成 <b>25 关</b>，每关只练一个动作，做对了绿灯，做错了重来。');
+    sayInfo('它是模拟，不是真机 · 作者 ZHU',
+      '这一点要先说清楚，免得误会。\n\n' +
+      '声音是浏览器实时算出来的，不是录屏、不是假动画 —— 这是真的。\n' +
+      '但手感、声卡、时基精度和真实设备仍有差距，部分功能做了取舍。\n' +
+      '效果器按真机思路设计，混响、滤波、打击垫采样的听感都尽量贴近。\n\n' +
+      '你在这里练的是判断力：\n' +
+      '什么时候该进第二首、乐句对不对、低频该在哪个拍点交接。\n' +
+      '这些东西换了真机一样用得上。\n' +
+      '反过来说，搓盘手感、推子的阻尼、声卡的延迟 —— 这些得真机上才有。\n\n' +
+      '所以它适合用来入门、练习和玩：\n' +
+      '等真的想投钱买设备时，你已经知道自己要什么了。');
 
     /* ---- A 1:40：预告接下来 8 秒 ---- */
     if (!(await atA(100.0))) return;
@@ -14962,11 +15916,10 @@ const DemoShow = (function () {
     sayInfo('为什么做这个 · 作者 ZHU',
       '做这套东西的理由很简单：\n' +
       '想学接歌的人，第一步总是被设备挡住。\n' +
-      '几千块的机器、装不上的驱动、怕吵到邻居、怕弄坏设备 ——\n' +
-      '这些都不该是学 DJ 的门槛。\n' +
-      '所以这里把整套流程做全了：<b>25 个关卡</b>从载入教到完整接歌，\n' +
+      '装不上的驱动、怕吵到邻居、怕弄坏设备 —— 这些都不该是学 DJ 的门槛。\n' +
+      '所以这里把整套流程做全了：25 个关卡从载入教到完整接歌，\n' +
       '两首真实曲子可以随便折腾，效果器按真机参数调的，\n' +
-      '还有一个能自动演示一遍完整接歌的<b>功能展示</b>。\n' +
+      '还有一个能自动演示一遍完整接歌的功能展示。\n' +
       '免费，不用注册，不用买任何硬件。\n' +
       '建议先用这两首歌练熟，再换成自己的歌。\n' +
       '—— 祝你玩得开心。')
@@ -14992,6 +15945,7 @@ const DemoShow = (function () {
 
   function finish(msg) {
     running = false;
+    setLock(false);
     clearTimers();
     infoQueue.length = 0;      /* 清掉还没讲完的产品介绍 */
     AudioEngine.unload('deckA'); AudioEngine.unload('deckB');
@@ -15023,6 +15977,7 @@ const DemoShow = (function () {
     running = true;
     AppMode.show();
     box.classList.add('on');
+    setLock(true);
     const btn = $('btnDemo'); if (btn) { btn.textContent = '停止'; btn.classList.add('demo-on'); }
     /* ★ 演示一开始就把产品介绍三段全文填进抽屉 —— 不用等音乐、不用等时间轴，
        随时展开就能滚轮看全。 */
@@ -16735,6 +17690,16 @@ const Input = (function () {
         }
       }
     });
+    /* KEY 半音数字不是通用控件（只是 LCD 里一个 <i>），单独挂说明 */
+    ['deckA', 'deckB'].forEach(function (p) {
+      const el = document.getElementById(p + '-keyshift');
+      if (el && TIPS[p + '-keyshift']) el.dataset.tipId = p + '-keyshift';
+    });
+    /* 交叉推子曲线按钮也不是通用控件，单独挂说明 */
+    ['sharp', 'constant', 'smooth'].forEach(function (cv) {
+      const el = document.getElementById('xf-curve-' + cv);
+      if (el && TIPS['xf-curve-' + cv]) el.dataset.tipId = 'xf-curve-' + cv;
+    });
     const tip = document.getElementById('hoverTip');
     if (tip && tip.parentNode !== document.body) document.body.appendChild(tip);
     const stage = document.getElementById('stage');
@@ -16875,9 +17840,18 @@ const Input = (function () {
       ['- =', 'SMART CFX / SMART FADER'],
       ['\\', 'BEAT FX 总开关'],
       ['5 6', 'A / B 打击垫模式 <i>（Shift 副模式）</i>'],
-      ['F1–F4', '键位表 / 悬停说明 / 录音 / 热键标注'],
+      ['F1', '打开 / 关闭这张键位表'],
+      ['F2', '开关鼠标悬浮说明'],
+      ['F3', '开始 / 停止录音（同「● 录音」按钮）'],
+      ['F4', '在界面上画出所有按键位置（新手找键用）'],
       ['鼠标·波形', '单击定位 · 双击打点 · ⇧ 设 CUE'],
-      ['旋钮键', '按住 + 滚轮微调 · 双击归零'],
+      ['A S D F', 'A台：TRIM / HI / MID / LOW <i>（搓碟灯亮时 F 改作往回搓）</i>'],
+      ['G', 'A台 CFX 滤波'],
+      ['H J K L', 'B台：TRIM / HI / MID / LOW'],
+      [';', 'B台 CFX 滤波'],
+      ['E', '搓碟：按住往前搓 <i>（SCRATCH 灯亮时）</i>'],
+      ['F', '搓碟：按住往回搓 <i>（SCRATCH 灯亮时）</i>'],
+      ['旋钮键', '按住 + 滚轮微调 · 连按两下归零'],
       ['推子键', '按住 ↑↓ / PgUp PgDn / ←→ + 滚轮微调'],
       ['Alt+R', '重新开始当前小关']
     ] },
@@ -17243,6 +18217,8 @@ const Input = (function () {
       }
       /* 键位表打开时只认 F1（关）与 Esc（关），其余键不穿透到 Deck */
       if (km.open && e.code !== 'F1' && e.code !== 'F4' && e.code !== 'Escape') { e.preventDefault(); return; }
+      /* 搓碟灯亮着时，E / F 优先给搓碟（否则会撞上 pad-7 和 chA-low 的原热键） */
+      if (window.ScratchPad && window.ScratchPad.scratchKey(e.code, true)) { e.preventDefault(); return; }
       /* SHIFT：左 Shift → Deck A，右 Shift → Deck B */
       if (e.code === 'ShiftLeft') { UI.setShiftKey('deckA', true); return; }
       if (e.code === 'ShiftRight') { UI.setShiftKey('deckB', true); return; }
@@ -17474,10 +18450,14 @@ window.__applyAudioTier = function (tier) {
 };
 /* 双输出监听桥接：给独立设置模块用 */
 window.__DJ = {
+  ae: function () { try { return AudioEngine; } catch (e) { return null; } },
   toggleCueMonitor: function (id) { try { AudioEngine.toggleCueMonitor(id); } catch (e) { console.warn(e); } },
   shiftAny: function () { try { return shiftAny(); } catch (e) { return false; } },
   toast: function (m, ms) { try { toast(m, ms); } catch (e) {} },
-  routing: function () { try { return AudioEngine.routing(); } catch (e) { return null; } }
+  routing: function () { try { return AudioEngine.routing(); } catch (e) { return null; } },
+  /* 调试/自动化用：载入内置练习曲（走真实 loadInto 流程，含调性） */
+  loadDemo: function (deck, id) { try { return window.__labLoadDemo ? (window.__labLoadDemo(deck, id), true) : false; } catch (e) { return false; } },
+  getDeckKey: function (id) { return window.__getDeckKey ? window.__getDeckKey(id) : ''; }
 };
 
 /* ===== 后台预取演示曲目（无损）=====
@@ -17864,7 +18844,1151 @@ window.__DJ = {
     }
   }
 
+  /* ===================== 搓碟（SCRATCH） =====================
+     点转盘左上角的 SCRATCH 按钮 → 亮灯 → 弹出搓碟窗口。
+     · 右手：鼠标在窗口里左右来回 → 驱动底部那根真横推（行程放大，两端夹住）
+     · 左手：E 往前搓、F 往回搓（速率 ±1.5），松手立刻恢复正常播放
+     两台互斥，一次只亮一个灯；灯亮的那台就是 E/F 要搓的盘。 */
+  /* ============================================================
+     双轨叠加波形浮层（BeatStack）：A 上 B 下，共用一根播放参考线。
+     真机（Pioneer 双盘 / rekordbox 上下并排）就是把两路波形叠在一起，
+     拍格间距一致，用眼睛对拍 —— 比左右各一条独立波形直观得多。
+     底部带一键 SYNC：把 B 台自动吸附对齐到 A 台（BPM + 拍相位）。
+     ============================================================ */
+  window.BeatStack = (function () {
+    var win = null, cv = null, c2 = null, syncBtn = null, footEl = null, bodyEl = null;
+    var shown = false;
+    var dragging = false, dragDX = 0, dragDY = 0, tx = 1e5, ty = 1e5;
+    var resizing = false, resDX = 0, resDY = 0;
+    var raf = 0, dirty = true;
+    var W = 1000, H = 120;
+    var zoom = 16;                    /* 窗口秒数：16 秒 ≈ 8 小节，拍距紧凑；滚轮可调 */
+    var HEAD = 0.20;                  /* 播放头固定在 20%（CDJ-3000 式：偏左，前方视野大）；开头左边留 20% 空白 */
+    var hoverX = null;
+    var OVERVIEW_H = 14;              /* 底部整曲概览条高度 */
+    /* 视图平移偏移（秒）：播放中拖动波形时，只平移视图看别处，不改播放位置；
+       松手后平滑归零（真机 CDJ 拖完波形会弹回播放头）。 */
+    var viewOffset = 0, viewOffsetTarget = 0;
+    /* 波形拖动状态（提到 IIFE 顶层，供 loop() 读 scrubDeck 判断是否在拖动） */
+    var scrubDeck = null, scrubStartX = 0, scrubMoved = false, scrubLastSeek = 0, scrubBaseOffset = 0;
+
+    /* 包络缓存：每台歌载入后，把 bands 的三色数据一次性预采样成整宽列，
+       绘制时直接读缓存，避免每帧 for 循环反复采样（卡顿主因）。 */
+    var cache = { deckA: null, deckB: null };
+    var cacheKey = { deckA: '', deckB: '' };
+    var CACHE_COLS = 1600;            /* 预采样列数（够覆盖 1000px 宽 + 缩放） */
+    var HC_COLORS = ['#ff5d5d', '#ff9b3d', '#ffd93b', '#8fdd62', '#3fd6c0', '#4aa8ff', '#a882ff', '#ff7ac4'];
+
+    function AE() { return window.__DJ && window.__DJ.ae ? window.__DJ.ae() : null; }
+    function say(m, ms) { try { if (window.__DJ && window.__DJ.toast) window.__DJ.toast(m, ms); } catch (e) {} }
+    function clamp2(v, a, b) { return v < a ? a : (v > b ? b : v); }
+
+    /* 拖缩放的右下角句柄 */
+    function buildResize() {
+      var rz = document.createElement('div');
+      rz.id = 'beatStackResize';
+      win.appendChild(rz);
+      rz.addEventListener('pointerdown', function (e) {
+        e.preventDefault(); e.stopPropagation();
+        resizing = true; resDX = e.clientX; resDY = e.clientY;
+        try { rz.setPointerCapture(e.pointerId); } catch (err) {}
+      });
+      rz.addEventListener('pointermove', function (e) {
+        if (!resizing) return;
+        var nw = clamp2(e.clientX - win.getBoundingClientRect().left, 360, 1600);
+        var nh = clamp2(e.clientY - win.getBoundingClientRect().top, 80, 400);
+        if (nw !== W) { W = Math.round(nw); }
+        if (nh !== H) { H = Math.round(nh); }
+        resizeCanvas();
+        dirty = true;
+        if (!raf) raf = requestAnimationFrame(draw);
+      });
+      rz.addEventListener('pointerup', function () { resizing = false; });
+      rz.addEventListener('pointercancel', function () { resizing = false; });
+    }
+
+    function sock() {
+      var a = AE(); if (!a) return false;
+      var wa = a.getWave('deckA'), wb = a.getWave('deckB');
+      return !!((wa && wa.length) || (wb && wb.length));
+    }
+
+    /* 载入一首的三色包络缓存（每列存 lo/mid/hi 三值） */
+    function refreshCache(id) {
+      var a = AE(); if (!a) return;
+      var bands = a.getBands(id);
+      var wave = a.getWave(id);
+      var dur = a.getDuration(id) || 0;
+      if (!dur) { cache[id] = null; cacheKey[id] = ''; return; }
+      var col = [];
+      if (bands && bands.length) {
+        var gain = bands.gain || { lo: 1, mid: 1, hi: 1 };
+        var bn = bands.length;
+        for (var x = 0; x < CACHE_COLS; x++) {
+          var ta = x / CACHE_COLS * dur;
+          var ia = Math.floor(ta / dur * bn);
+          var ib = Math.floor((ta + (dur / CACHE_COLS)) / dur * bn);
+          if (ib <= ia) ib = ia + 1;
+          var lim = Math.min(ib, bn);
+          var lo = 0, mid = 0, hi = 0;
+          for (var i = ia; i < lim; i++) {
+            var bb = bands[i];
+            if (!bb) continue;
+            if (bb.lo > lo) lo = bb.lo;
+            if (bb.mid > mid) mid = bb.mid;
+            if (bb.hi > hi) hi = bb.hi;
+          }
+          col.push({ lo: Math.min(1, lo * gain.lo), mid: Math.min(1, mid * gain.mid), hi: Math.min(1, hi * gain.hi) });
+        }
+        cache[id] = col; cacheKey[id] = 'bands:' + id;
+      } else if (wave && wave.length) {
+        var n = wave.length;
+        for (var x2 = 0; x2 < CACHE_COLS; x2++) {
+          var ta2 = x2 / CACHE_COLS * dur;
+          var ia2 = Math.floor(ta2 / dur * n);
+          var ib2 = Math.floor((ta2 + (dur / CACHE_COLS)) / dur * n);
+          if (ib2 <= ia2) ib2 = ia2 + 1;
+          var lim2 = Math.min(ib2, n), v = 0;
+          for (var i2 = ia2; i2 < lim2; i2++) if (wave[i2] > v) v = wave[i2];
+          col.push({ lo: v, mid: v, hi: 0 });
+        }
+        cache[id] = col; cacheKey[id] = 'wave:' + id;
+      } else {
+        cache[id] = null; cacheKey[id] = '';
+      }
+    }
+
+    /* 每帧轻量检查：歌变了就重建缓存 */
+    function ensureCache() {
+      var a = AE(); if (!a) return;
+      ['deckA', 'deckB'].forEach(function (id) {
+        var dur = a.getDuration(id) || 0;
+        var durKey = (dur ? dur.toFixed(2) : '0');
+        if (cacheKey[id] === '' && dur) { refreshCache(id); dirty = true; }
+        else if (cache[id] && (cacheKey[id] !== 'bands:' + id && cacheKey[id] !== 'wave:' + id)) { refreshCache(id); dirty = true; }
+      });
+    }
+
+    function build() {
+      if (win) return;
+      win = document.createElement('div');
+      win.id = 'beatStack';
+      win.innerHTML =
+        '<div id="beatStackHead"><b>对拍 · 双轨波形</b><span class="sw-hint">拖这里移动 · 右下角拉大小</span></div>' +
+        '<div id="beatStackInfo">' +
+          '<div class="bi-deck bi-a"><span class="bi-tag">A</span><span class="bi-bpm" id="bi-bpmA">--</span><span class="bi-key" id="bi-keyA">--</span></div>' +
+          '<div class="bi-deck bi-b"><span class="bi-bpm" id="bi-bpmB">--</span><span class="bi-key" id="bi-keyB">--</span><span class="bi-tag">B</span></div>' +
+        '</div>' +
+        '<div id="beatStackBody"><canvas id="beatStackWave"></canvas></div>' +
+        '<div id="beatStackFoot">' +
+          '<button id="beatStackSync" type="button">SYNC 对拍</button>' +
+          '<button id="beatStackHeadPos" type="button" title="切换播放头位置">播放头 20%</button>' +
+          '<span id="beatStackPhase" class="bs-phase">相位 --</span>' +
+          '<span class="bs-legend">A 上 · B 下 · 拖波形浏览 / 点击跳位置</span>' +
+          '<span class="bs-grid">' +
+            '<span class="bs-grid-lab">小节</span>' +
+            '<button id="beatStackGridA-" type="button" class="bs-grid-btn" data-deck="deckA" data-dir="-1" title="A 台小节线往前挪一拍">A◀</button>' +
+            '<button id="beatStackGridA+" type="button" class="bs-grid-btn" data-deck="deckA" data-dir="1" title="A 台小节线往后挪一拍">A▶</button>' +
+            '<button id="beatStackGridB-" type="button" class="bs-grid-btn" data-deck="deckB" data-dir="-1" title="B 台小节线往前挪一拍">B◀</button>' +
+            '<button id="beatStackGridB+" type="button" class="bs-grid-btn" data-deck="deckB" data-dir="1" title="B 台小节线往后挪一拍">B▶</button>' +
+          '</span>' +
+          '<span class="bs-k">滚轮缩放</span>' +
+        '</div>';
+      document.body.appendChild(win);
+      cv = document.getElementById('beatStackWave');
+      c2 = cv.getContext('2d');
+      syncBtn = document.getElementById('beatStackSync');
+      bodyEl = document.getElementById('beatStackBody');
+
+      resizeCanvas();
+
+      var head = document.getElementById('beatStackHead');
+      head.addEventListener('pointerdown', function (e) {
+        e.preventDefault();
+        dragging = true;
+        var r = win.getBoundingClientRect();
+        dragDX = e.clientX - r.left; dragDY = e.clientY - r.top;
+        tx = r.left; ty = r.top;
+        win.classList.add('dragging');
+        try { head.setPointerCapture(e.pointerId); } catch (err) {}
+      });
+      head.addEventListener('pointermove', function (e) {
+        if (!dragging) return;
+        var w = win.offsetWidth, h = win.offsetHeight;
+        tx = clamp2(e.clientX - dragDX, 2, Math.max(2, window.innerWidth - w - 2));
+        ty = clamp2(e.clientY - dragDY, 2, Math.max(2, window.innerHeight - h - 2));
+        place();
+      });
+      head.addEventListener('pointerup', stopDrag);
+      head.addEventListener('pointercancel', stopDrag);
+      function stopDrag() { dragging = false; win.classList.remove('dragging'); }
+
+      cv.addEventListener('wheel', function (e) {
+        e.preventDefault();
+        var f = e.deltaY < 0 ? 0.82 : 1.22;
+        zoom = clamp2(zoom * f, 0.5, 60);
+        dirty = true;
+        if (!raf) raf = requestAnimationFrame(draw);
+      }, { passive: false });
+
+      cv.addEventListener('pointermove', function (e) {
+        if (dragging || resizing) return;
+        hoverX = e.clientX - cv.getBoundingClientRect().left;
+        dirty = true;
+        if (!raf) raf = requestAnimationFrame(draw);
+      });
+      cv.addEventListener('pointerleave', function () { hoverX = null; dirty = true; if (!raf) raf = requestAnimationFrame(draw); });
+
+      syncBtn.addEventListener('click', function () { doSync(); });
+
+      /* 播放头位置循环：50% → 32% → 20%（点一下切下一档） */
+      var headPosBtn = document.getElementById('beatStackHeadPos');
+      if (headPosBtn) {
+        headPosBtn.addEventListener('click', function () {
+          HEAD = (HEAD === 0.20) ? 0.25 : (HEAD === 0.25 ? 0.32 : (HEAD === 0.32 ? 0.50 : 0.20));
+          headPosBtn.textContent = '播放头 ' + Math.round(HEAD * 100) + '%';
+          dirty = true;
+          if (!raf) raf = requestAnimationFrame(draw);
+        });
+      }
+      /* 小节线手动微调：A◀ A▶ B◀ B▶ 四个按钮，右键 = 复位自动检测 */
+      win.querySelectorAll('.bs-grid-btn').forEach(function (btn) {
+        var dk = btn.dataset.deck, dir = parseInt(btn.dataset.dir, 10) || -1;
+        btn.addEventListener('click', function () {
+          var a = AE(); if (!a) return;
+          if (!a.hasTrack(dk)) { say('这一台还没载入歌曲', 1200); return; }
+          var nv = a.nudgeDownbeat(dk, dir);
+          if (nv === null || nv === undefined) { say('没有网格信息，无法微调', 1400); return; }
+          var L = dk === 'deckA' ? 'A' : 'B';
+          say(L + ' 小节线' + (dir > 0 ? '往后' : '往前') + '挪一拍 → ' + nv.toFixed(2) + 's', 1100);
+          dirty = true;
+          if (!raf) raf = requestAnimationFrame(draw);
+        });
+        btn.addEventListener('contextmenu', function (e) {
+          e.preventDefault();
+          var a = AE(); if (!a) return;
+          a.resetDownbeat(dk);
+          say((dk === 'deckA' ? 'A' : 'B') + ' 小节线已复位到自动检测值', 1400);
+          dirty = true;
+          if (!raf) raf = requestAnimationFrame(draw);
+        });
+      });
+
+      /* 点击/拖动波形 = 调进度（真机逻辑）：
+         - 概览条（底部）：点击/拖动 → 直接跳整曲对应位置（一次到位）
+         - 主波形（上=A / 下=B）：正在播放时按住拖动 = 平移视图浏览（不改播放位置，松手平滑弹回）；
+           暂停时按住拖动 = 连续 scrub 定位；短按（没拖动）当「单击微调」跳到点击点。 */
+      scrubDeck = null; scrubStartX = 0; scrubMoved = false; scrubLastSeek = 0; scrubBaseOffset = 0;
+
+      function hitDeck(x, y) {
+        var laneH = (H - OVERVIEW_H) / 2;
+        /* 概览条：左半 A / 右半 B */
+        if (y >= H - OVERVIEW_H) return (x < W / 2) ? 'deckA' : 'deckB';
+        /* 主波形：上半 A / 下半 B */
+        if (y < laneH) return 'deckA';
+        if (y < laneH * 2) return 'deckB';
+        return null;
+      }
+      function seekAt(id, x, y, viaOverview) {
+        var a = AE(); if (!a) return;
+        var dur = a.getDuration(id) || 0;
+        if (!dur) return;
+        var t;
+        if (viaOverview) {
+          /* 概览条：左半 A / 右半 B 各按 0~1 映射到整曲 */
+          var relX = (id === 'deckA') ? x : (x - W / 2);
+          t = clamp2(relX / (W / 2) * dur, 0, dur);
+        } else {
+          var g = deckWindow(id);
+          if (!g) return;
+          /* t0 现在含 viewOffset（拖动浏览偏移），点击定位要扣掉它 */
+          t = clamp2(g.t0 - viewOffset + x / W * g.win, 0, dur);
+        }
+        var now = performance.now();
+        if (now - scrubLastSeek < 30) return;   /* 拖动时限流，减少 seek 抖动 */
+        scrubLastSeek = now;
+        a.seek(id, t);
+        dirty = true;
+      }
+
+      cv.addEventListener('pointerdown', function (e) {
+        if (dragging || resizing) return;
+        var r = cv.getBoundingClientRect();
+        var x = e.clientX - r.left, y = e.clientY - r.top;
+        var id = hitDeck(x, y);
+        if (!id) return;
+        e.preventDefault();
+        scrubDeck = id;
+        scrubStartX = e.clientX;
+        scrubMoved = false;
+        scrubLastSeek = 0;
+        scrubBaseOffset = viewOffset;
+        try { cv.setPointerCapture(e.pointerId); } catch (err) {}
+        /* 概览条：按下就跳，拖动继续跟 */
+        if (y >= H - OVERVIEW_H) {
+          seekAt(id, x, y, true);
+          scrubMoved = true;   /* 概览条按下即视为「在拖」，松手不再额外单击 */
+        }
+      });
+      cv.addEventListener('pointermove', function (e) {
+        if (dragging || resizing) return;
+        if (!scrubDeck) { hoverX = e.clientX - cv.getBoundingClientRect().left; dirty = true; return; }
+        var r = cv.getBoundingClientRect();
+        var x = e.clientX - r.left, y = e.clientY - r.top;
+        var inOverview = (y >= H - OVERVIEW_H);
+        /* 位移超过 4px 才算拖动（scrub），否则是单击 */
+        if (!scrubMoved && Math.abs(e.clientX - scrubStartX) > 4) scrubMoved = true;
+        if (!scrubMoved) return;
+        if (inOverview) { seekAt(scrubDeck, x, y, true); return; }
+        /* 主波形拖动：
+           · 正在播放 → 只平移视图（drag-to-browse），不动播放位置
+           · 暂停/停止 → 直接拖动定位（seek） */
+        var a = AE();
+        if (a && a.isPlaying(scrubDeck)) {
+          var dx = e.clientX - scrubStartX;
+          var onePxSec = zoom / W;
+          viewOffset = clamp2(scrubBaseOffset - dx * onePxSec, -zoom * 1.5, zoom * 1.5);
+          viewOffsetTarget = viewOffset;
+          dirty = true;
+        } else {
+          seekAt(scrubDeck, x, y, false);
+        }
+      });
+      cv.addEventListener('pointerup', function (e) {
+        if (!scrubDeck) return;
+        var r = cv.getBoundingClientRect();
+        var x = e.clientX - r.left, y = e.clientY - r.top;
+        var id = scrubDeck;
+        var wasMoved = scrubMoved;
+        scrubDeck = null;
+        /* 主波形没拖动（短按）= 单击微调，跳一次 */
+        if (!wasMoved && y < H - OVERVIEW_H) {
+          seekAt(id, x, y, false);
+        } else if (wasMoved) {
+          /* 拖完松手：视图平滑归位（回到播放头） */
+          viewOffsetTarget = 0;
+        }
+      });
+      cv.addEventListener('pointerup', function (e) {
+        if (!scrubDeck) return;
+        var r = cv.getBoundingClientRect();
+        var x = e.clientX - r.left, y = e.clientY - r.top;
+        var id = scrubDeck;
+        var wasMoved = scrubMoved;
+        scrubDeck = null;
+        /* 主波形没拖动（短按）= 单击微调，跳一次 */
+        if (!wasMoved && y < H - OVERVIEW_H) {
+          seekAt(id, x, y, false);
+        }
+      });
+      cv.addEventListener('pointercancel', function () { scrubDeck = null; });
+
+      buildResize();
+      place();
+    }
+
+    function resizeCanvas() {
+      if (!cv) return;
+      var dpr = Math.max(1, Math.min(2, window.devicePixelRatio || 1));
+      cv.width = Math.round(W * dpr);
+      cv.height = Math.round(H * dpr);
+      cv.style.width = W + 'px';
+      cv.style.height = H + 'px';
+      c2.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function place() {
+      if (!win) return;
+      var w = win.offsetWidth, h = win.offsetHeight;
+      var left = clamp2(tx, 2, Math.max(2, window.innerWidth - w - 2));
+      var top = clamp2(ty, 60, Math.max(60, window.innerHeight - h - 8));
+      /* tx/ty 从未被拖过时（=1e5）自动居中偏上 */
+      if (tx > 1000) left = Math.round((window.innerWidth - w) / 2);
+      if (ty > 1000) top = Math.round((window.innerHeight - h) / 2) - 60;
+      win.style.left = left.toFixed(0) + 'px';
+      win.style.top = top.toFixed(0) + 'px';
+    }
+
+    /* ===== 顶部信息栏：BPM / KEY / 相位读数 ===== */
+    function gridAnchor(g) {
+      if (!g) return 0;
+      return (g.manualDownbeat !== undefined && g.manualDownbeat !== null) ? g.manualDownbeat
+           : ((g.firstDownbeat !== undefined && g.firstDownbeat !== null) ? g.firstDownbeat
+           : ((g.phase !== undefined && g.phase !== null) ? g.phase : 0));
+    }
+    /* 某台当前「小节内相位」0~1 */
+    function barPhase(id) {
+      var a = AE(); if (!a) return null;
+      var g = a.getGrid(id);
+      if (!g || !g.period || g.period < 0.05) return null;
+      var per = g.period, bar = per * 4, anchor = gridAnchor(g);
+      var p = a.getPosition(id) - anchor;
+      var f = p / bar; f -= Math.floor(f);
+      return { frac: f, bar: bar, per: per, anchor: anchor, pos: a.getPosition(id) };
+    }
+    function updateInfoBar() {
+      var a = AE(); if (!a) return;
+      ['A', 'B'].forEach(function (L) {
+        var id = 'deck' + L;
+        var bpmEl = document.getElementById('bi-bpm' + L);
+        var keyEl = document.getElementById('bi-key' + L);
+        if (!bpmEl) return;
+        var bpm = a.getBpm(id) || 0;
+        bpmEl.textContent = bpm ? bpm.toFixed(1) : '--';
+        /* 调性（经 window 桥接读取，BeatStack 与 UI 不同作用域） */
+        var k = window.__getDeckKey ? window.__getDeckKey(id) : '';
+        var src = window.__getDeckKeySrc ? window.__getDeckKeySrc(id) : '';
+        if (k) {
+          var cam = KeyTool.camelot(k);
+          keyEl.textContent = k + (cam ? ' ' + cam : '');
+          keyEl.className = 'bi-key' + (src === 'ana' ? ' est' : '');
+          keyEl.dataset.key = k;
+        } else {
+          keyEl.textContent = '--';
+          keyEl.className = 'bi-key';
+          keyEl.dataset.key = '';
+        }
+      });
+      /* 调性相配提示：算 Camelot 距离 */
+      try {
+        var ka = document.getElementById('bi-keyA').dataset.key;
+        var kb = document.getElementById('bi-keyB').dataset.key;
+        if (ka && kb) {
+          var ca = KeyTool.camelot(ka), cb = KeyTool.camelot(kb);
+          var dist = KeyTool.compat ? KeyTool.compat(ca, cb) : null;
+          if (dist !== null && dist !== undefined) {
+            var okA = dist <= 2;
+            document.getElementById('bi-keyA').classList.add(okA ? 'match' : 'clash');
+            document.getElementById('bi-keyB').classList.add(okA ? 'match' : 'clash');
+          }
+        }
+      } catch (e) {}
+      /* 相位读数在底部控制条（#beatStackPhase）显示，由 draw() 每帧更新，这里不处理 */
+    }
+
+    function deckWindow(id) {
+      var a = AE(); if (!a) return null;
+      var dur = a.getDuration(id) || 0;
+      if (!dur) return null;
+      var pos = a.getPosition(id);
+      var winSec = zoom;
+      /* CDJ-3000 式：播放头固定在窗口 HEAD（20%）处，波形向左流动。
+         歌曲开头（pos≈0）时 t0≈-win*0.2，歌曲第 0 秒正好落在播放头位置（20%），
+         左边 20% 自然成为空白前导；播到中间播放头不动、波形继续向左流。
+         再加 viewOffset：拖动浏览时整个窗口平移（不改播放位置），松手回零。 */
+      var t0 = pos - winSec * HEAD + viewOffset;
+      return { dur: dur, pos: pos, t0: t0, win: winSec };
+    }
+
+    /* 三色分频配色：lo 橙黄、mid 绿、hi 白（与盘内波形 / rekordbox 一致） */
+    function drawLane(id, y, laneH, isTop) {
+      var g = deckWindow(id);
+      var cy = y + laneH / 2;
+      var half = Math.max(3, (laneH - 4) / 2);
+      if (!g) {
+        c2.fillStyle = 'rgba(130,150,200,.12)';
+        c2.fillRect(0, Math.round(cy), W, 1);
+        return;
+      }
+      var col = cache[id];
+      var t0 = g.t0, winSec = g.win, dur = g.dur;
+      /* 列→画布 x 映射（缓存是整曲均匀 CACHE_COLS 列，窗口是滑动子集） */
+      var x0col = t0 / dur * CACHE_COLS;
+      var colPerPx = (winSec / dur) * CACHE_COLS / W;
+      var isA = id === 'deckA';
+      var LO_C1 = isA ? '#ff9c3c' : '#38b4ff';   /* 低频主色分轨 */
+      var LO_C2 = isA ? '#ffc86e' : '#a5dcff';   /* 低频亮部 */
+      var MID_C = '#63d66b';                      /* 中频绿 */
+      var HI_C = '#f2f7ff';                        /* 高频白 */
+
+      function paintLayer(key, color, alpha) {
+        c2.fillStyle = color;
+        c2.globalAlpha = alpha;
+        c2.beginPath();
+        var started = false;
+        for (var x = 0; x < W; x++) {
+          var ci = Math.floor(x0col + x * colPerPx);
+          if (ci < 0 || ci >= CACHE_COLS) { if (started) { started = false; } continue; }
+          var c = col[ci];
+          if (!c) continue;
+          var v = c[key] || 0;
+          var yy = cy - v * half;
+          if (!started) { c2.moveTo(x, yy); started = true; }
+          else c2.lineTo(x, yy);
+        }
+        for (var x2 = W - 1; x2 >= 0; x2--) {
+          var ci2 = Math.floor(x0col + x2 * colPerPx);
+          if (ci2 < 0 || ci2 >= CACHE_COLS) continue;
+          var c2v = col[ci2];
+          if (!c2v) continue;
+          c2.lineTo(x2, cy + (c2v[key] || 0) * half);
+        }
+        c2.closePath();
+        c2.fill();
+        c2.globalAlpha = 1;
+      }
+      /* 低频画两层（深主色 + 亮芯），中频绿，高频白——接近 rekordbox 层次 */
+      paintLayer('lo', LO_C1, 0.78);
+      paintLayer('lo', LO_C2, 0.55);
+      paintLayer('mid', MID_C, 0.60);
+      paintLayer('hi', HI_C, 0.34);
+
+      /* 中线 */
+      c2.fillStyle = 'rgba(255,255,255,.10)';
+      c2.fillRect(0, Math.round(cy), W, 1);
+      /* 播放头：醒目亮白实线。拖动浏览时固定在 HEAD 位置（窗口不动、波形动），
+         未拖动时按真实位置（未 SYNC 时两轨位置可能不同）。 */
+      var headX;
+      if (viewOffset !== 0) headX = W * HEAD;     /* 拖动浏览中：钉在 HEAD */
+      else headX = (g.pos - t0) / winSec * W;
+      c2.fillStyle = '#ffffff';
+      c2.fillRect(Math.round(headX), y, 2, laneH);
+      /* 拍格线 */
+      var grid = AE().getGrid(id);
+      if (grid && grid.ok && grid.period > 0.05) {
+        var per = grid.period;
+        var anchor = (grid.manualDownbeat !== undefined && grid.manualDownbeat !== null) ? grid.manualDownbeat
+                   : ((grid.firstDownbeat !== undefined) ? grid.firstDownbeat : grid.phase);
+        var barLen = per * 4;   /* 一小节 = 4 拍 */
+        var firstBeat = Math.floor((t0 - anchor) / per) * per + anchor;
+        for (var t = firstBeat; t <= t0 + winSec; t += per) {
+          if (t < 0) continue;
+          var bx = Math.round((t - t0) / winSec * W);
+          if (bx < 0 || bx > W) continue;
+          /* 判断是否小节第一拍 */
+          var barIdx = Math.round((t - anchor) / barLen);
+          var isBar1 = Math.abs(t - (anchor + barIdx * barLen)) < per * 0.25;
+          if (isBar1) {
+            /* 小节第一拍：红色竖线 + 顶部红色小箭头（和 rekordbox 一致） */
+            c2.fillStyle = 'rgba(255,80,80,.9)';
+            c2.fillRect(bx, y, 1.5, laneH);
+            c2.beginPath();
+            c2.moveTo(bx - 4, y); c2.lineTo(bx + 5, y); c2.lineTo(bx + 0.5, y + 7);
+            c2.closePath(); c2.fill();
+            /* ---- 乐句/小节分段：每 8 小节是一个乐句，标更亮的分段线 + 序号 ----
+               （8 小节 = 32 拍，是 house/techno 最常见的乐句长度） */
+            if (barIdx >= 0 && barIdx % 8 === 0) {
+              c2.fillStyle = 'rgba(255,255,255,.30)';
+              c2.fillRect(bx, y, 1.5, laneH);
+              /* 乐句序号（第几个 8 小节）标在 lane 底部，加深色底衬更清晰 */
+              var lab2 = 'P' + (barIdx / 8 + 1);
+              c2.font = 'bold 9px Consolas, monospace';
+              c2.textAlign = 'left';
+              c2.textBaseline = 'bottom';
+              var lw = c2.measureText(lab2).width + 4;
+              c2.fillStyle = 'rgba(0,0,0,.6)';
+              c2.fillRect(bx + 2, y + laneH - 13, lw, 11);
+              c2.fillStyle = isTop ? 'rgba(255,200,140,.9)' : 'rgba(150,210,255,.9)';
+              c2.fillText(lab2, bx + 4, y + laneH - 3);
+            }
+          } else {
+            /* 普通拍：浅色细线 */
+            c2.fillStyle = isTop ? 'rgba(255,156,60,.55)' : 'rgba(56,180,255,.5)';
+            c2.fillRect(bx, y, 1, laneH);
+          }
+        }
+        /* ---- 节拍倒计时：从播放头起 +4 / +8 / +16 / +32 拍处标小数字（CDJ-3000 风格） ---- */
+        if (laneH > 30) {
+          var headT = g.pos;
+          var headBeatN = Math.round((headT - anchor) / per);
+          c2.font = 'bold 9px Consolas, monospace';
+          c2.textAlign = 'center';
+          c2.textBaseline = 'middle';
+          [4, 8, 16, 32].forEach(function (nb) {
+            var tt = anchor + (headBeatN + nb) * per;
+            var tx2 = Math.round((tt - t0) / winSec * W);
+            if (tx2 < 8 || tx2 > W - 8) return;
+            /* 只画在播放头右侧（前方），左侧是已播的不标 */
+            if (tx2 <= headX + 2) return;
+            /* 数字底衬：半透明小胶囊，避免压波形看不清 */
+            var label = String(nb);
+            var tw = c2.measureText(label).width + 6;
+            c2.fillStyle = 'rgba(0,0,0,.55)';
+            c2.fillRect(tx2 - tw / 2, y + 1, tw, 11);
+            c2.fillStyle = isTop ? '#ffc880' : '#9ed4ff';
+            c2.fillText(label, tx2, y + 7);
+            /* 细刻度线连到波形 */
+            c2.fillStyle = isTop ? 'rgba(255,180,100,.45)' : 'rgba(120,190,255,.4)';
+            c2.fillRect(tx2 - 0.5, y + 12, 1, 5);
+          });
+        }
+      }
+      /* ---- CUE / HOT CUE / 循环区标记（真机双轨波形上都能看到）---- */
+      var a = AE();
+      var timeToX = function (tt) { return (tt - t0) / winSec * W; };
+      /* 循环区：橙色半透明块 */
+      var lp = a.getLoop(id);
+      if (lp && lp.on && lp.len > 0) {
+        var lx1 = timeToX(lp.start), lx2 = timeToX(lp.start + lp.len);
+        if (lx2 > 0 && lx1 < W) {
+          c2.fillStyle = 'rgba(255,138,31,.22)';
+          c2.fillRect(lx1, y, Math.max(1, lx2 - lx1), laneH);
+        }
+      }
+      /* HOT CUE：醒目彩色方块 flag（真机带编号色块）+ 加粗色竖线 */
+      for (var i = 0; i < 8; i++) {
+        var ht = a.getHotcue(id, i);
+        if (ht === null || ht === undefined || ht < 0) continue;
+        var hx = timeToX(ht);
+        if (hx < -6 || hx > W + 6) continue;
+        var hc = HC_COLORS[i % HC_COLORS.length];
+        /* 加粗彩色竖线贯穿整条 lane，一眼定位 */
+        c2.fillStyle = hc;
+        c2.fillRect(hx - 0.5, y + 8, 2, laneH - 8);
+        /* 顶部色块 flag：黑底 + 彩色方块 + 白编号 */
+        c2.fillStyle = 'rgba(0,0,0,.8)';
+        c2.fillRect(hx - 6, y, 13, 12);
+        c2.fillStyle = hc;
+        c2.fillRect(hx - 5, y + 1, 11, 10);
+        c2.fillStyle = '#000';
+        c2.font = 'bold 8px Consolas, monospace';
+        c2.textAlign = 'center';
+        c2.textBaseline = 'middle';
+        c2.fillText(String(i + 1), hx + 0.5, y + 6);
+      }
+      /* 主 CUE：顶部白色横条 + 半透明竖线 */
+      var cue = a.getCue(id);
+      if (cue !== null && cue !== undefined && cue >= 0) {
+        var cx = timeToX(cue);
+        if (cx >= -2 && cx <= W + 2) {
+          c2.fillStyle = 'rgba(255,255,255,.55)';
+          c2.fillRect(cx - 1, y, 3, 8);
+          c2.fillStyle = '#fff';
+          c2.fillRect(cx - 1, y, 3, 3);
+        }
+      }
+      c2.globalAlpha = 1;
+    }
+
+    function draw() {
+      raf = 0;
+      if (!cv || !c2 || !shown) return;
+      ensureCache();
+      c2.clearRect(0, 0, W, H);
+      var mainH = H - OVERVIEW_H;
+      var laneH = mainH / 2;
+      drawLane('deckA', 0, laneH, true);
+      drawLane('deckB', laneH, laneH, false);
+      /* 已播区遮罩：参考线左侧盖一层暗色，右侧保持亮 —— 播放头“固定”的观感就来自这里 */
+      /* 参考线位置跟随 A 台实际播放头：t0 被 clamp 时（歌曲开头）仍准确 */
+      var refX;
+      if (viewOffset !== 0) {
+        refX = Math.round(W * HEAD);           /* 拖动浏览中：参考线也钉在 HEAD */
+      } else {
+        var gw = deckWindow('deckA');
+        if (gw && gw.win > 0) refX = Math.round((gw.pos - gw.t0) / gw.win * W);
+        else refX = Math.round(W * HEAD);
+      }
+      refX = Math.max(0, Math.min(W, refX));
+      c2.fillStyle = 'rgba(3,5,10,.42)';
+      c2.fillRect(0, 0, refX, mainH);
+      /* 共用参考线（醒目：亮白竖线 + 顶部小三角） */
+      c2.fillStyle = '#ffffff';
+      c2.fillRect(refX, 0, 2, mainH);
+      c2.beginPath();
+      c2.moveTo(refX - 5, 0); c2.lineTo(refX + 7, 0); c2.lineTo(refX + 1, 8);
+      c2.closePath(); c2.fill();
+      /* ---- 相位表：画在两轨交界处的一条窄条，指针显示 A/B 拍相位差 ----
+         居中 = 完美对齐；偏左/右 = 一个快了一个慢了。 */
+      /* 相位差读数在底部控制条显示（不再画在波形中间，避免挡波形） */
+      var pa = barPhase('deckA'), pb = barPhase('deckB');
+      if (pa && pb) {
+        var pdiff = pa.frac - pb.frac;
+        if (pdiff > 0.5) pdiff -= 1; if (pdiff < -0.5) pdiff += 1;
+        var beatsDiff = pdiff * 4;
+        var aligned = Math.abs(beatsDiff) < 0.06;
+        var near = Math.abs(beatsDiff) < 0.3;
+        var pmCol = aligned ? '#7effb8' : (near ? '#ffd27a' : '#ff8b8b');
+        var stTxt = aligned ? '对齐' : (beatsDiff > 0 ? '偏右 ' + beatsDiff.toFixed(2) : '偏左 ' + Math.abs(beatsDiff).toFixed(2));
+        var footPh = document.getElementById('beatStackPhase');
+        if (footPh) {
+          footPh.textContent = '相位 ' + stTxt;
+          footPh.style.color = pmCol;
+        }
+      }
+      /* 顶部信息栏（BPM / KEY / 相位读数） */
+      updateInfoBar();
+      /* ---- 底部整曲概览条：左半 A、右半 B，标播放头 + CUE ---- */
+      drawOverview();
+      /* hover 竖线 */
+      if (hoverX != null) {
+        var hx = clamp2(hoverX, 0, W);
+        c2.strokeStyle = 'rgba(255,255,255,.25)';
+        c2.beginPath();
+        c2.moveTo(hx + 0.5, 0); c2.lineTo(hx + 0.5, H);
+        c2.stroke();
+      }
+      dirty = false;
+    }
+
+    /* 整曲概览条：左半 A（橙）、右半 B（蓝），标播放头竖线 + CUE 点 */
+    function drawOverview() {
+      var a = AE(); if (!a) return;
+      var y0 = H - OVERVIEW_H;
+      c2.fillStyle = 'rgba(0,0,0,.35)';
+      c2.fillRect(0, y0, W, OVERVIEW_H);
+      c2.fillStyle = 'rgba(255,255,255,.08)';
+      c2.fillRect(0, y0, W, 1);
+      var halfW = W / 2;
+      ['deckA', 'deckB'].forEach(function (id, idx) {
+        var dur = a.getDuration(id) || 0;
+        var x0 = idx === 0 ? 0 : halfW;
+        var col = cache[id];
+        var cy = y0 + OVERVIEW_H / 2;
+        if (!dur || !col) { return; }
+        var isA = id === 'deckA';
+        var baseColor = isA ? '#ff9c3c' : '#38b4ff';
+        var colsN = col.length;
+        var half = Math.max(1, (OVERVIEW_H - 2) / 2);
+        /* 画整曲包络（低频包络即可，概览只看轮廓） */
+        c2.fillStyle = baseColor;
+        c2.globalAlpha = 0.45;
+        c2.beginPath();
+        var started = false;
+        for (var x = 0; x < halfW; x++) {
+          var ci = Math.floor(x / halfW * colsN);
+          if (ci < 0 || ci >= colsN) continue;
+          var v = (col[ci] ? col[ci].lo : 0) || 0;
+          var yy = cy - v * half;
+          if (!started) { c2.moveTo(x0 + x, yy); started = true; }
+          else c2.lineTo(x0 + x, yy);
+        }
+        for (var x2 = halfW - 1; x2 >= 0; x2--) {
+          var ci2 = Math.floor(x2 / halfW * colsN);
+          if (ci2 < 0 || ci2 >= colsN) continue;
+          c2.lineTo(x0 + x2, cy + ((col[ci2] ? col[ci2].lo : 0) || 0) * half);
+        }
+        c2.closePath(); c2.fill();
+        c2.globalAlpha = 1;
+        /* 播放头竖线 */
+        var pos = a.getPosition(id);
+        var px = x0 + (dur ? pos / dur * halfW : 0);
+        c2.fillStyle = '#ffffff';
+        c2.fillRect(px, y0, 1, OVERVIEW_H);
+        /* CUE 点 */
+        ['getCue'].forEach(function () {});
+        var cue = a.getCue(id);
+        if (cue !== null && cue !== undefined && cue >= 0) {
+          var cx = x0 + cue / dur * halfW;
+          c2.fillStyle = 'rgba(255,255,255,.8)';
+          c2.fillRect(cx - 1, y0 + 1, 2, OVERVIEW_H - 2);
+        }
+        /* HOT CUE 色点：加粗彩条（黑描边），醒目 */
+        for (var i = 0; i < 8; i++) {
+          var ht = a.getHotcue(id, i);
+          if (ht === null || ht === undefined || ht < 0) continue;
+          var hx = x0 + ht / dur * halfW;
+          var hc = HC_COLORS[i % HC_COLORS.length];
+          c2.fillStyle = 'rgba(0,0,0,.8)';
+          c2.fillRect(hx - 1, y0, 3, OVERVIEW_H);
+          c2.fillStyle = hc;
+          c2.fillRect(hx - 0.5, y0 + 1, 2, OVERVIEW_H - 2);
+        }
+      });
+      /* 中点分隔线 */
+      c2.fillStyle = 'rgba(255,255,255,.15)';
+      c2.fillRect(halfW, y0, 1, OVERVIEW_H);
+    }
+
+    /* 播放时持续重绘（滑动窗口），用 rAF 自驱动 */
+    function loop() {
+      if (!shown) return;
+      var a = AE();
+      var anyPlay = a && (a.isPlaying('deckA') || a.isPlaying('deckB'));
+      /* 松手后视图平滑归位（回到播放头） */
+      if (!scrubDeck && viewOffset !== 0) {
+        viewOffset += (0 - viewOffset) * 0.22;
+        if (Math.abs(viewOffset) < 0.002) viewOffset = 0;
+        dirty = true;
+      }
+      if (anyPlay || dirty) draw();
+      requestAnimationFrame(loop);
+    }
+
+    function doSync() {
+      var a = AE(); if (!a) return;
+      if (!a.hasTrack('deckA') || !a.hasTrack('deckB')) { say('两首都还没歌，先各自载入再对拍', 1600); return; }
+      /* 跟随「主台」：主台是 A，就让 B 跟；主台是 B，就让 A 跟 */
+      var master = a.getMaster ? a.getMaster() : 'deckA';
+      var follower = (master === 'deckA') ? 'deckB' : 'deckA';
+      var mL = (master === 'deckA' ? 'A' : 'B'), fL = (follower === 'deckA' ? 'A' : 'B');
+      /* 开关式：支台锁定同步到主台。已开 → 关闭 */
+      if (a.getSyncOn && a.getSyncOn(follower)) {
+        a.setSyncOn(follower, false);
+        a.setNudge(follower, 0);
+        paintLamp(false);
+        try { if (window.__paintSyncLamp) window.__paintSyncLamp(follower, false); } catch (e) {}
+        say('已解除同步（' + fL + ' 恢复手动）', 1400);
+        return;
+      }
+      a.syncTo(follower, master);
+      a.setSyncOn(follower, true);
+      a.setNudge(follower, 0);
+      paintLamp(true);
+      try { if (window.__paintSyncLamp) window.__paintSyncLamp(follower, true); } catch (e) {}
+      say('已锁定同步：' + fL + ' 持续自动跟随主台 ' + mL + '（再点解除）', 1800);
+    }
+    /* 同步态亮灯（浮层内按钮 + 联动参考线画成绿色） */
+    function paintLamp(on) {
+      if (!syncBtn) return;
+      if (on) { syncBtn.classList.add('synced'); syncBtn.textContent = '同步中 ✓'; }
+      else { syncBtn.classList.remove('synced'); syncBtn.textContent = 'SYNC 对拍'; }
+      dirty = true;
+    }
+    /* 暴露 paintLamp 给盘面按钮联动 */
+    function setLamp(on) { paintLamp(on); }
+
+    function toggle() {
+      build();
+      shown = !shown;
+      win.classList.toggle('on', shown);
+      if (shown) {
+        dirty = true;
+        requestAnimationFrame(loop);
+      }
+    }
+    function show() { build(); shown = true; win.classList.add('on'); dirty = true; requestAnimationFrame(loop); }
+    function hide() { if (win) { shown = false; win.classList.remove('on'); } }
+    function isOn() { return shown; }
+
+    return { toggle: toggle, show: show, hide: hide, isOn: isOn, setLamp: setLamp };
+  })();
+  /* 全局桥接：盘面 SYNC 按钮亮灯时，联动浮层内按钮 */
+  window.__BeatStackSync = { setLamp: function (on) { try { if (window.BeatStack) window.BeatStack.setLamp(on); } catch (e) {} } };
+  /* 浮层点 SYNC 时，联动盘面 B 台按钮亮灯（反向桥接） */
+  window.__paintSyncLamp = function (id, on) {
+    try {
+      const btn = document.getElementById(id + '-sync');
+      if (btn) btn.classList.toggle('lit', on);
+    } catch (e) {}
+  };
+
+  /* 挂到 window 上：键盘热键那个 IIFE 在另一个作用域里，拿不到这里的局部变量 */
+  window.ScratchPad = (function () {
+    var lit = null;                 /* 'deckA' | 'deckB' | null */
+    var win = null, cv = null, c2 = null, footEl = null;
+    var dragging = false, dragDX = 0, dragDY = 0, tx = 1e5, ty = 1e5;
+    var lastCx = null, lastMs = 0, moved = false;
+    var trail = [], curAmp = 4, curX = 0;
+    var span = { lo: 0, hi: 0, tLo: 0, tHi: 0 };
+    var raf = 0, W = 284, H = 84;
+    var keys = { KeyE: false, KeyF: false };
+    var lastDir = 0;
+    var RATE = 1.5;                  /* 真机实测：多数搓动 0.58–1.38×，取 1.5 便于听出推拉 */
+    var TRAVEL = 72;                 /* 鼠标位移 72px = 横推走完全行程（约四分之一窗口宽） */
+
+    function btnOf(id) { return document.getElementById(id + '-jog-search'); }
+
+    function crossNow() {
+      var el = document.getElementById('crossfader');
+      return el ? Number(el.value) : 50;
+    }
+
+    /* 灯亮的那台如果完全听不到（横推全在对面），把它挪过来，
+       否则「搓了个寂寞」。真机规矩本来就是：要搓哪台，横推就得在那一台。 */
+    function makeAudible(id) {
+      var v = crossNow();
+      if (id === 'deckA' && v >= 99) UI.setCross(1);
+      else if (id === 'deckB' && v <= 1) UI.setCross(99);
+    }
+
+    function say(msg, ms) {
+      try { if (window.__DJ && window.__DJ.toast) window.__DJ.toast(msg, ms); } catch (e) {}
+    }
+
+    function footText() {
+      var v = crossNow();
+      var s = v <= 2 ? 'A 侧全开' : v >= 98 ? 'B 侧全开' : (v < 48 ? '偏 A' : v > 52 ? '偏 B' : '中间');
+      return '横推 · ' + s + '  ' + Math.round(v) + '%';
+    }
+
+    function build() {
+      if (win) return;
+      win = document.createElement('div');
+      win.id = 'scrWin';
+      win.innerHTML =
+        '<div id="scrWinHead"><b>搓碟</b><span class="sw-hint">拖这里移动</span></div>' +
+        '<div id="scrWinBody"><canvas id="scrWinWave"></canvas></div>' +
+        '<div id="scrWinFoot"><span id="scrWinCross">横推 · 中间</span>' +
+        '<span class="sw-k">E 前 · F 后</span></div>';
+      document.body.appendChild(win);
+      cv = document.getElementById('scrWinWave');
+      c2 = cv.getContext('2d');
+      footEl = document.getElementById('scrWinCross');
+      var dpr = Math.max(1, Math.min(2, window.devicePixelRatio || 1));
+      cv.width = Math.round(W * dpr);
+      cv.height = Math.round(H * dpr);
+      cv.style.height = H + 'px';
+      c2.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      var head = document.getElementById('scrWinHead');
+      head.addEventListener('pointerdown', function (e) {
+        e.preventDefault();
+        dragging = true;
+        var r = win.getBoundingClientRect();
+        dragDX = e.clientX - r.left; dragDY = e.clientY - r.top;
+        tx = r.left; ty = r.top;
+        win.classList.add('dragging');
+        try { head.setPointerCapture(e.pointerId); } catch (err) {}
+      });
+      head.addEventListener('pointermove', function (e) {
+        if (!dragging) return;
+        var w = win.offsetWidth, h = win.offsetHeight;
+        tx = clamp(e.clientX - dragDX, 2, Math.max(2, window.innerWidth - w - 2));
+        ty = clamp(e.clientY - dragDY, 2, Math.max(2, window.innerHeight - h - 2));
+        if (!raf) raf = requestAnimationFrame(draw);
+      });
+      head.addEventListener('pointerup', function () {
+        dragging = false; win.classList.remove('dragging');
+      });
+      head.addEventListener('pointercancel', function () {
+        dragging = false; win.classList.remove('dragging');
+      });
+
+      cv.addEventListener('pointerdown', function (e) {
+        e.preventDefault();
+        lastCx = e.clientX; lastMs = performance.now();
+        try { cv.setPointerCapture(e.pointerId); } catch (err) {}
+      });
+      cv.addEventListener('pointermove', function (e) {
+        /* 鼠标不用按住也能甩；手指必须贴着滑（触屏本来就只有按住才有 move） */
+        if (e.pointerType !== 'mouse' && e.pointerType !== 'pen' && e.buttons === 0) return;
+        moveTo(e.clientX);
+      });
+      cv.addEventListener('pointerleave', function () {
+        if (!dragging) lastCx = null;
+      });
+
+      document.addEventListener('pointermove', function (e) {
+        if (!dragging) return;
+        var w = win.offsetWidth, h = win.offsetHeight;
+        tx = clamp(e.clientX - dragDX, 2, Math.max(2, window.innerWidth - w - 2));
+        ty = clamp(e.clientY - dragDY, 2, Math.max(2, window.innerHeight - h - 2));
+      });
+    }
+
+    function moveTo(clientX) {
+      var now = performance.now();
+      var r = cv.getBoundingClientRect();
+      var x = clamp(clientX - r.left, 0, W);
+      var dx = lastCx == null ? 0 : clientX - lastCx;
+      var dt = Math.max(1, now - lastMs);
+      lastCx = clientX; lastMs = now;
+      if (dx) {
+        /* 行程放大：鼠标位移 1px = 横推 1.39%（72px 走完 0~100），两端夹住 = 撞底 */
+        UI.setCross(clamp(crossNow() + dx * (100 / TRAVEL), 0, 100));
+        if (footEl) footEl.textContent = footText();
+      }
+      var speed = Math.abs(dx) / (dt / 1000);
+      moved = true;
+      curAmp = clamp(7 + speed * 0.028, 7, 21);
+      curX = x;
+      trail.push({ x: x, amp: curAmp, t: now });
+      if (x < span.lo || span.tLo === 0) { span.lo = x; span.tLo = now; }
+      if (x > span.hi || span.tHi === 0) { span.hi = x; span.tHi = now; }
+      if (!raf) raf = requestAnimationFrame(draw);
+    }
+
+    function draw() {
+      raf = 0;
+      if (!win || win.style.display === 'none' || !c2) return;
+      var now = performance.now();
+      c2.clearRect(0, 0, W, H);
+      var mid = 30;                  /* 波形中线 */
+      var ty = 66;                   /* 横推轨道 */
+
+      c2.strokeStyle = 'rgba(255,255,255,.09)';
+      c2.lineWidth = 1;
+      c2.beginPath();
+      c2.moveTo(8, mid); c2.lineTo(W - 8, mid);
+      c2.stroke();
+      c2.strokeStyle = 'rgba(255,255,255,.05)';
+      [0.25, 0.5, 0.75].forEach(function (f) {
+        var x = 8 + (W - 16) * f;
+        c2.beginPath(); c2.moveTo(x, mid - 8); c2.lineTo(x, mid + 8); c2.stroke();
+      });
+
+      /* 余晖只留 ~95ms：鼠标抖得再快也不会糊成一条尾巴 */
+      var LIFE = 95;
+      for (var i = trail.length - 1; i >= 0; i--) {
+        var s = trail[i];
+        var a = 1 - (now - s.t) / LIFE;
+        if (a <= 0) { trail.splice(i, 1); continue; }
+        c2.fillStyle = 'rgba(127,176,255,' + (0.42 * a).toFixed(3) + ')';
+        var bw = 3 + 2.2 * a;
+        c2.fillRect(s.x - bw / 2, mid - s.amp, bw, s.amp * 2);
+      }
+
+      if (lastCx != null) {
+        c2.fillStyle = 'rgba(158,201,255,.92)';
+        c2.fillRect(curX - 1.1, mid - curAmp, 2.2, curAmp * 2);
+        c2.fillStyle = 'rgba(158,201,255,.22)';
+        c2.fillRect(curX - 4, mid - curAmp - 3, 8, 6);
+        c2.fillRect(curX - 4, mid + curAmp - 3, 8, 6);
+        if (curAmp > 8) curAmp *= 0.94;
+      }
+
+      /* 还没动过鼠标时给一句提示，省得对着黑框发呆 */
+      if (!moved) {
+        c2.fillStyle = 'rgba(159,194,255,.52)';
+        c2.font = '11px system-ui, -apple-system, sans-serif';
+        c2.textAlign = 'center';
+        c2.fillText('鼠标在这里左右甩 = 拨动横推', W / 2, mid + 4);
+      }
+
+      /* 峰值保持线：慢慢回落，一眼看出这一轮抖了多宽 */
+      var life = 1500;
+      [['lo', 'tLo'], ['hi', 'tHi']].forEach(function (k) {
+        var age = now - span[k[1]];
+        if (!span[k[1]] || age > life) return;
+        c2.strokeStyle = 'rgba(255,158,64,' + (0.75 * (1 - age / life)).toFixed(3) + ')';
+        c2.lineWidth = 1;
+        c2.beginPath();
+        c2.moveTo(span[k[0]], mid - 20);
+        c2.lineTo(span[k[0]], mid + 20);
+        c2.stroke();
+      });
+
+      /* 横推：一根轨道 + 滑块，位置就是底下那根真横推的实时位置 */
+      var cx0 = 14, cx1 = W - 14;
+      c2.lineCap = 'round';
+      c2.strokeStyle = 'rgba(255,255,255,.13)';
+      c2.lineWidth = 4;
+      c2.beginPath(); c2.moveTo(cx0, ty); c2.lineTo(cx1, ty); c2.stroke();
+      var cval = crossNow() / 100;
+      var kx = cx0 + (cx1 - cx0) * cval;
+      if (cval > 0.005) {
+        c2.strokeStyle = 'rgba(255,158,64,.34)';
+        c2.beginPath(); c2.moveTo(cx0, ty); c2.lineTo(kx, ty); c2.stroke();
+      }
+      c2.fillStyle = 'rgba(232,240,255,.94)';
+      c2.beginPath();
+      if (c2.roundRect) c2.roundRect(kx - 5, ty - 9, 10, 18, 3);
+      else c2.rect(kx - 5, ty - 9, 10, 18);
+      c2.fill();
+      c2.strokeStyle = 'rgba(255,158,64,.85)';
+      c2.lineWidth = 1;
+      c2.stroke();
+      c2.fillStyle = 'rgba(160,175,200,.75)';
+      c2.font = '9px system-ui, -apple-system, sans-serif';
+      c2.textAlign = 'left';
+      c2.fillText('A', cx0 - 1, ty - 12);
+      c2.textAlign = 'right';
+      c2.fillText('B', cx1 + 1, ty - 12);
+
+      if (dragging) {
+        /* 窗口拖动的阻尼跟随：落后目标一点，像有重量 */
+        var r = win.getBoundingClientRect();
+        var nx = r.left + (tx - r.left) * 0.38;
+        var ny = r.top + (ty - r.top) * 0.38;
+        if (Math.abs(tx - r.left) > 0.4 || Math.abs(ty - r.top) > 0.4) {
+          win.style.left = nx.toFixed(1) + 'px';
+          win.style.top = ny.toFixed(1) + 'px';
+          if (!raf) raf = requestAnimationFrame(draw);
+        }
+      }
+      if (trail.length || lastCx != null) { if (!raf) raf = requestAnimationFrame(draw); }
+    }
+
+    /* 放在对应那台盘面的「上方」：不能盖住左上角的 SCRATCH 按钮，
+       否则点开了就关不掉。 */
+    function place(id) {
+      var area = document.querySelector('#' + (id || lit || 'deckB') + ' .jog-area');
+      var r = area ? area.getBoundingClientRect() : null;
+      var w = 296, h = win.offsetHeight || 150;
+      var left = r ? r.left + (r.width - w) / 2 : 40;
+      var top = r ? r.top - h - 10 : 120;
+      win.style.left = clamp(left, 8, Math.max(8, window.innerWidth - w - 8)).toFixed(0) + 'px';
+      win.style.top = clamp(top, 66, Math.max(66, window.innerHeight - h - 8)).toFixed(0) + 'px';
+    }
+
+    function open(id) {
+      build();
+      win.style.display = 'block';
+      win.classList.add('on');
+      if (!win.dataset.placed) { place(id); win.dataset.placed = '1'; }
+      if (footEl) footEl.textContent = footText();
+      lastCx = null; trail.length = 0; moved = false;
+      span.tLo = 0; span.tHi = 0; span.lo = 0; span.hi = W;
+      if (!raf) raf = requestAnimationFrame(draw);
+    }
+
+    function close() {
+      if (!win) return;
+      win.classList.remove('on');
+      win.style.display = 'none';
+    }
+
+    function releaseAll() {
+      keys.KeyE = false; keys.KeyF = false; lastDir = 0;
+      if (lit) { AudioEngine.scrStop(lit); }
+    }
+
+    function on(id) {
+      if (lit === id) return;
+      if (lit) off();
+      lit = id;
+      var b = btnOf(id);
+      if (b) { b.classList.add('lit'); b.setAttribute('aria-pressed', 'true'); }
+      makeAudible(id);
+      open(id);
+      if (!AudioEngine.getDuration(id)) say('这台还没歌。先载入一首，再用 E / F 搓', 2600);
+    }
+
+    function off() {
+      if (!lit) return;
+      releaseAll();
+      var b = btnOf(lit);
+      if (b) { b.classList.remove('lit'); b.setAttribute('aria-pressed', 'false'); }
+      close();
+      lit = null;
+    }
+
+    function toggle(id) { if (lit === id) off(); else on(id); }
+
+    /* 返回 true 表示这个键被搓碟吃掉了，不再往下走原来的热键 */
+    function scratchKey(code, down) {
+      if (!lit) return false;
+      if (code !== 'KeyE' && code !== 'KeyF') return false;
+      if (down) {
+        if (keys[code]) return true;             /* 系统连发忽略 */
+        keys[code] = true;
+        lastDir = code === 'KeyE' ? 1 : -1;
+        if (!AudioEngine.scrOn(lit)) AudioEngine.scrStart(lit);
+        AudioEngine.scrRate(lit, RATE * lastDir);
+      } else {
+        keys[code] = false;
+        if (keys.KeyE) lastDir = 1; else if (keys.KeyF) lastDir = -1; else lastDir = 0;
+        if (lastDir) AudioEngine.scrRate(lit, RATE * lastDir);
+        else AudioEngine.scrRelease(lit);
+      }
+      return true;
+    }
+
+    function init() {
+      document.addEventListener('click', function (e) {
+        var t = e.target && e.target.closest ? e.target.closest('[data-scr-deck]') : null;
+        if (!t) return;
+        e.preventDefault();
+        e.stopPropagation();
+        toggle(t.getAttribute('data-scr-deck'));
+      }, true);
+      window.addEventListener('keyup', function (e) {
+        if (api.scratchKey(e.code, false)) e.preventDefault();
+      }, true);
+      window.addEventListener('blur', function () {
+        if (lit) { releaseAll(); }
+      });
+    }
+
+    var api = { init: init, toggle: toggle, off: off, scratchKey: scratchKey, isOn: function () { return lit; } };
+    return api;
+  })();
+
   function boot() {
+    initGuide();
+    ScratchPad.init();
+    initBeatStackBtn();
     initBalanceKnob();
     initDelayKnob();
     initCueMixKnob();
@@ -17886,6 +20010,43 @@ window.__DJ = {
       listDevices: listOutputDevices
     };
   }
+
+  /* ===== 功能介绍抽屉 ===== */
+  function initGuide(){
+    const btn = document.getElementById('btnGuide');
+    const panel = document.getElementById('guidePanel');
+    const mask = document.getElementById('guideMask');
+    const closeBtn = document.getElementById('guideClose');
+    if (!btn || !panel || !mask) return;
+    function open(){
+      panel.classList.add('show'); mask.classList.add('show');
+      panel.setAttribute('aria-hidden','false');
+    }
+    function close(){
+      panel.classList.remove('show'); mask.classList.remove('show');
+      panel.setAttribute('aria-hidden','true');
+    }
+    btn.addEventListener('click', function(e){ e.preventDefault(); e.stopPropagation(); open(); });
+    closeBtn && closeBtn.addEventListener('click', close);
+    mask.addEventListener('click', close);
+    document.addEventListener('keydown', function(e){
+      if (e.code === 'Escape' && panel.classList.contains('show')) {
+        e.stopPropagation(); e.preventDefault(); close();
+      }
+    }, true);
+    window.__guide = { open: open, close: close };
+  }
+
+  /* 对拍双轨波形浮层的开关按钮（顶栏 ⌁） */
+  function initBeatStackBtn() {
+    const b = document.getElementById('btnBeatStack');
+    if (!b) return;
+    b.addEventListener('click', function (e) {
+      e.preventDefault(); e.stopPropagation();
+      if (window.BeatStack) window.BeatStack.toggle();
+    });
+  }
+
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
 })();
@@ -18422,7 +20583,6 @@ window.__DJ = {
   "往右拧切得越狠，拍数决定切多快；用来做出“哒哒哒”的律动":"Turn right for harder chopping; the beat count sets how fast it cuts. Use it to make a stuttering groove.",
   "炸场音效：落点按下即可，一次就够；连按会变吵，别超过两下":"Crowd hyped FX: just press on the landing, once is enough. Repeated presses get noisy, keep it under two.",
   "低频糊成一团，俗称「泥」。先退再进，全程只有一条低音线。":"Muddled lows, aka \"mud.\" Pull out first, then bring back in, with only one bass line at a time.",
-  "几千块的机器、装不上的驱动、怕吵到邻居、怕弄坏设备 ——":"Thousands of dollars of gear, drivers you can't install, worrying about neighbors, fear of breaking something.",
   "可以等一会儿再点一次「展示」—— 第二次会从缓存里秒读。":"You can click Demo again in a moment; the second time loads instantly from cache.",
   "点下面的效果卡片装入，或在下方选一组一键铺满 16 格。":"Click an effect card below to load it, or pick a set and fill all 16 slots in one click.",
   "让它自己放完 —— 真实表演也是这样，接完就交给下一首。":"Let it play out on its own. That's how real sets go: once mixed in, hand it over to the next track.",
@@ -20126,6 +22286,83 @@ window.__DJ = {
   else init();
 })();
 </script>
+
+
+<!-- ===== 功能介绍抽屉 ===== -->
+<div id="demoLock" class="demo-lock" aria-hidden="true"></div>
+<div id="demoLockTag" class="demo-lock-tag">演示进行中 · 面板已锁定 · 按顶部「停止」或 Esc 可退出</div>
+<div id="guideMask" class="guide-mask"></div>
+<aside id="guidePanel" class="guide-panel" aria-hidden="true">
+  <div class="guide-head">
+    <h3>功能介绍</h3>
+    <button id="guideClose" class="guide-close" title="关闭（Esc）">✕</button>
+  </div>
+  <div class="guide-body">
+
+    <div class="guide-sec key">
+      <h4>① 先看这里：三个入口</h4>
+      <p class="guide-item"><b>找歌</b>　点顶部 <b>工具台</b>，每首歌右边有 <b>→A</b> / <b>→B</b>，点一下载入。也可以把电脑里的 mp3 <b>直接拖到波形区</b>。</p>
+      <p class="guide-item"><b>快捷键</b>　按 <span class="guide-k">F1</span> 打开完整键位表；按 <span class="guide-k">F4</span> 会在界面上画出所有按键位置（新手找键最好用）；<span class="guide-k">F2</span> 开关鼠标悬浮说明。</p>
+      <p class="guide-item"><b>怎么练</b>　顶部 <b>教学模式</b> 是 25 关循序渐进带判定；<b>自由模式</b> 不判定，随便玩；<b>展示模式</b> 会自动演示一次完整接歌。</p>
+    </div>
+
+    <div class="guide-sec">
+      <h4>② 让耳机和外放分开听（核心功能，必看）</h4>
+      <p class="guide-item"><b>默认情况下耳机和外放是同一个声音</b>——浏览器把两路混在一起送出去了。要真的分开，需要装一个虚拟声卡：</p>
+      <p class="guide-item"><b>第 1 步</b>　装免费的 <b>VB-Audio Virtual Cable</b>（vb-audio.com/Cable），装完重启浏览器。不装的话浏览器只认 1 个输出设备，分不开。</p>
+      <p class="guide-item"><b>第 2 步</b>　点亮 <span class="guide-k">SHIFT</span>，再点 <b>MASTER LEVEL</b> 旋钮，弹出设备菜单。</p>
+      <p class="guide-item"><b>第 3 步</b>　分别选：<b>外放设备（MASTER）</b> 选蓝牙音箱；<b>监听设备（CUE）</b> 选耳机。</p>
+      <p class="guide-item"><b>第 4 步</b>　再点 SHIFT 退出。之后点亮 A / B 的 <b>CUE</b> 键，就只有耳机听得到。</p>
+      <p class="guide-note">记住一句话：<b>CUE 键 = 耳机</b>，<b>外放永远只有正式播放的声音</b>。</p>
+    </div>
+
+    <div class="guide-sec tip">
+      <h4>③ 几个「像故障但正常」的表现</h4>
+      <p class="guide-item"><b>音量推子拉到 0，耳机里还有声音</b>　正常。CUE 从推子前面取信号，就是要让你在推子闭合时也能预听下一首。</p>
+      <p class="guide-item"><b>A/B BAL 拧到 A 那边、但 A 没亮 CUE，结果没声音</b>　正常。旋钮已经分配给 A 了，A 没内容自然是安静的。</p>
+      <p class="guide-item"><b>耳机听起来比蓝牙音箱还晚</b>　不是错觉。把 <b>DELAY</b> 往左拧，外放会被推后，耳机就相对更早。</p>
+      <p class="guide-item"><b>录音里没有你耳机预听的那首歌</b>　正常。录音只录主输出（观众听到的），不含 CUE 监听。</p>
+      <p class="guide-item"><b>直接双击 index.html 时打击垫没声音</b>　浏览器安全限制读不到 fx 采样。改用 <b>启动DJ模拟器.bat</b> 或线上版。</p>
+    </div>
+
+    <div class="guide-sec">
+      <h4>④ 搓碟（SCRATCH，两只手一起）</h4>
+      <p class="guide-item"><b>怎么进</b>　点转盘左上角的 <b>SCRATCH</b>，灯亮就进入搓碟，同时弹出一个搓碟窗口。<b>A / B 只能亮一个</b>，点另一个会自动熄灭。再点一下退出。</p>
+      <p class="guide-item"><b>右手</b>　鼠标在窗口里<b>左右来回甩</b>，就等于来回拨动底下那根横推。甩得越快，切音越密。<span class="guide-k">E</span> / <span class="guide-k">F</span> 不用按住鼠标。</p>
+      <p class="guide-item"><b>左手</b>　按住 <span class="guide-k">E</span> 往前搓，按住 <span class="guide-k">F</span> 往回搓（1.5 倍速）。松手立刻从当前位置接着正常播放，歌不会丢。</p>
+      <p class="guide-note">两边要一起用才像：<b>E / F 让音高上下扫</b>，<b>横推把声音切成一段一段</b>。只搓不切，出来的是警报器；只切不搓，是干咳。</p>
+    </div>
+
+    <div class="guide-sec">
+      <h4>⑤ 这些东西存在浏览器里，清了会丢</h4>
+      <p class="guide-item"><b>曲库需要重新授权</b>　浏览器出于安全，每次重开可能要求重新允许访问文件夹。歌显示灰色先点一下授权，不是丢了。</p>
+      <p class="guide-item"><b>关卡进度</b>　25 关的解锁进度存在本地，换浏览器或清缓存会清零。</p>
+      <p class="guide-item"><b>FX 采样</b>　你自己载入的打击垫采样存在浏览器数据库里，关掉再开还在，但清浏览器数据会丢。</p>
+      <p class="guide-item"><b>调性（Key）为什么很多是空的</b>　只读取 mp3 文件标签，不做音频分析。标签里没写就没有，不是识别失败。</p>
+      <p class="guide-item"><b>BPM 识别错了怎么办</b>　曲库面板有 <b>重新识别</b> 按钮，会解码全部曲目重算。还不行就用 <span class="guide-k">SHIFT</span> + 点通道 CUE 键，跟着歌连点几下打拍测速。</p>
+    </div>
+
+  </div>
+  <div class="guide-foot">按 Esc 或点空白处关闭</div>
+</aside>
+
+<!-- 解说面板放在 #stage 之外：stage 有自己的层叠上下文，
+     放在里面会被展示遮罩压住，拖不动 -->
+  <div id="demoSub" role="status" aria-live="polite">
+    <div class="ds-top" id="demoSubHead">
+      <span class="ds-num">准备</span><span class="ds-title">功能展示</span>
+      <span class="ds-grip">⠿ 拖动可移动<button class="ds-fold" id="demoSubFold">收起</button></span>
+    </div>
+    <div class="ds-tag">操作解说</div>
+    <div class="ds-text"></div>
+    <div class="ds-bar"><i></i></div>
+    <div class="ds-info">
+      <div class="ds-tag alt">产品介绍</div>
+      <div class="ds-info-title"></div>
+      <div class="ds-info-text"></div>
+    </div>
+    <div class="ds-stop">演示中 · 顶栏「功能展示」或按 Esc 可随时停止</div>
+  </div>
 
 </body>
 </html>
