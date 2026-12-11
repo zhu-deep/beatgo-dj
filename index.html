@@ -3026,6 +3026,10 @@ body.fx-assign .pad:nth-child(even) { animation-delay: .14s; }
   color: #6a7594; border-bottom: 1px solid rgba(90, 130, 255, .16);
 }
 .lib-cols span:nth-child(3), .lib-cols span:nth-child(4), .lib-cols span:nth-child(5) { text-align: right; }
+.lib-cols span[data-sort] { cursor: pointer; user-select: none; transition: color .15s; }
+.lib-cols span[data-sort]:hover { color: #a8bcff; }
+.sort-ind { font-style: normal; font-size: 9px; margin-left: 3px; opacity: 0; }
+.sort-ind.on { opacity: 1; color: #6fd8b0; }
 
 .lib-list { flex: 0 1 auto; max-height: 552px; overflow-y: auto; overflow-x: hidden; padding: 3px 0; scrollbar-width: thin; }
 .lib-list::-webkit-scrollbar { width: 8px; }
@@ -3495,7 +3499,7 @@ body.fx-assign .pad:nth-child(even) { animation-delay: .14s; }
       <button id="libPick" class="raised btn-top fc-blue" data-page-node-id="IuSCzjyBcgwGHgHiSPFrrm">选择文件夹</button>
       <button id="libClose" class="raised btn-top" data-page-node-id="O8RCAetp6njtwmP1AKtc5d">关闭</button>
     </div>
-    <div class="lib-cols" data-page-node-id="GXMV9eBJP4FEX4wY48ewYj"><span data-page-node-id="Nx5MciDgcW76gk1KUomL1b">#</span><span data-page-node-id="abUsb6HZyXFzyM2pH4ECqF">曲目</span><span data-page-node-id="nOjcrWTJ0LRSbiALRXko6o">BPM</span><span data-page-node-id="UvMDbVGsJ3FlHynLmsfbao">KEY</span><span data-page-node-id="bJBHvE5tSZd37iMAcHMkmh">时长</span></div>
+    <div class="lib-cols" id="libCols" data-page-node-id="GXMV9eBJP4FEX4wY48ewYj"><span data-page-node-id="Nx5MciDgcW76gk1KUomL1b">#</span><span data-sort="name" title="点一下按曲名排序" data-page-node-id="abUsb6HZyXFzyM2pH4ECqF">曲目<i class="sort-ind"></i></span><span data-sort="bpm" title="点一下按 BPM 排序，再点切换升/降" data-page-node-id="nOjcrWTJ0LRSbiALRXko6o">BPM<i class="sort-ind"></i></span><span data-sort="key" title="点一下按 KEY 排序，再点切换升/降" data-page-node-id="UvMDbVGsJ3FlHynLmsfbao">KEY<i class="sort-ind"></i></span><span data-sort="dur" title="点一下按时长排序，再点切换升/降" data-page-node-id="bJBHvE5tSZd37iMAcHMkmh">时长<i class="sort-ind"></i></span></div>
     <div id="libList" class="lib-list" data-page-node-id="Zvvnto3UsSAUYQVPhgQga1"></div>
     <div class="lib-foot" data-page-node-id="5Y2f2HgkbDleyH7xCUPDUG">
       <span id="libHint" data-page-node-id="5iU1HeFFBspXXBZdv0L9z5">单击选中，双击载入 A 轨　·　滚轮翻列表　·　ESC 关闭</span>
@@ -10588,10 +10592,11 @@ return { DEFAULT_SAMPLE_RATE, ANALYZE_RATE, MAX_ANALYZE_SECONDS, MIN_ANALYZE_SEC
    BPM 精修与调性读取共享同一次结果。 */
 const BpmKeyLib = (function () {
   const cache = new WeakMap();
-  function analyze(buf) {
+  function analyze(buf, options) {
     if (!buf || !buf.length) return Promise.resolve(null);
     if (cache.has(buf)) return cache.get(buf);
-    const p = WebBpmKey.analyzeAudioBuffer(buf).then(function (r) {
+    const opts = options || {};
+    const p = WebBpmKey.analyzeAudioBuffer(buf, opts).then(function (r) {
       return {
         bpm: r.bpm,
         bpmFormat: WebBpmKey.formatBpm(r.bpm),
@@ -11346,7 +11351,7 @@ const UI = (function () {
   const AUDIO_RE = /\.(mp3|wav|flac|m4a|ogg|aac|opus|aiff?|webm)$/i;
   const lib = {
     folder: '', entries: [], sel: -1, files: Object.create(null),
-    root: null, connected: false, scanning: false, open: false
+    root: null, connected: false, scanning: false, open: false, scanAbort: false
   };
   function libEsc(t) {
     return String(t).replace(/[&<>"]/g, function (c) {
@@ -11358,7 +11363,7 @@ const UI = (function () {
   function libSave() {
     try {
       localStorage.setItem(LIB_KEY, JSON.stringify({
-        v: 2, folder: lib.folder,
+        v: 2, folder: lib.folder, sortChain: lib.sortChain || [],
         entries: lib.entries.map(function (e) {
           return { file: e.file, size: e.size, name: e.name, dur: e.dur, bpm: e.bpm, key: e.key, src: e.src, done: e.done };
         })
@@ -11373,6 +11378,9 @@ const UI = (function () {
     try { o = JSON.parse(raw); } catch (e) { return; }
     if (!o || !Array.isArray(o.entries) || !o.entries.length) return;
     lib.folder = o.folder || '';
+    /* 排序链：新存档用 sortChain；旧存档从 sortBy/sortDir 迁移过来 */
+    if (Array.isArray(o.sortChain)) lib.sortChain = o.sortChain;
+    else if (o.sortBy) lib.sortChain = [{ f: o.sortBy, d: o.sortDir || 1 }];
     const stale = (o.v !== 2);
     lib.entries = o.entries.map(function (e) {
       return {
@@ -11384,6 +11392,35 @@ const UI = (function () {
     });
     lib.sel = 0;
     lib.connected = false;            /* 文件句柄跨会话不可用，要重新授权 */
+    /* 按存档里的排序链恢复顺序（内联，避免依赖后面函数的初始化时机） */
+    if (lib.sortChain && lib.sortChain.length) {
+      const cOrd = function (k) {
+        const m = /^(\d{1,2})([AB])$/.exec(KeyTool.camelot(k || '') || '');
+        return m ? (m[2] === 'A' ? 0 : 100) + Number(m[1]) : 999;
+      };
+      const val = function (e, f) {
+        return f === 'bpm' ? (e.bpm || 0) : f === 'dur' ? (e.dur || 0) : f === 'key' ? cOrd(e.key) : 0;
+      };
+      const empty = function (e, f) {
+        return f === 'key' ? cOrd(e.key) === 999 : f === 'name' ? !e.name : !val(e, f);
+      };
+      lib.entries.sort(function (a, b) {
+        for (let i = 0; i < lib.sortChain.length; i++) {
+          const f = lib.sortChain[i].f, d = lib.sortChain[i].d;
+          let r;
+          if (f === 'name') r = String(a.name).localeCompare(String(b.name), 'zh');
+          else {
+            const va = val(a, f), vb = val(b, f);
+            const ea = empty(a, f), eb = empty(b, f);
+            if (ea && !eb) return 1;
+            if (!ea && eb) return -1;
+            r = va < vb ? -1 : va > vb ? 1 : 0;
+          }
+          if (r) return r * d;
+        }
+        return 0;
+      });
+    }
     libRender();
   }
 
@@ -11420,6 +11457,7 @@ const UI = (function () {
       const ready = lib.entries.filter(function (e) { return e.done; }).length;
       stat.textContent = lib.entries.length + ' 首' + (ready < lib.entries.length ? '　识别中 ' + ready + '/' + lib.entries.length : '');
     }
+    try { libPaintIndicators(); } catch (e) {}
     libPaintSel();
   }
   function libRowHtml(i) {
@@ -11513,6 +11551,84 @@ const UI = (function () {
     lib.root = root;
     libAdopt(out);
   }
+  /* ---------- 曲库排序：多列复合排序 ----------
+     点列标题追加为次级排序键（先点的优先级高，后点的在前面相等时才生效）；
+     再点同一列只翻转它的方向，不改变优先级。三个属性可同时满足。
+     链存 lib.sortChain = [{f:'bpm',d:1},{f:'key',d:-1},…]，写进存档，重开仍在。
+     KEY 用 Camelot 顺序（1A..12A,1B..12B）而不是字母序，方便找相容调。 */
+  lib.sortChain = Array.isArray(lib.sortChain) ? lib.sortChain : [];
+  function camelotOrder(k) {
+    const m = /^(\d{1,2})([AB])$/.exec(KeyTool.camelot(k || '') || '');
+    if (!m) return 999;
+    return (m[2] === 'A' ? 0 : 100) + Number(m[1]);
+  }
+  function sortFieldVal(e, f) {
+    if (f === 'bpm') return e.bpm || 0;
+    if (f === 'dur') return e.dur || 0;
+    if (f === 'key') return camelotOrder(e.key);
+    return 0;   /* name 单独处理 */
+  }
+  function sortIsEmpty(e, f) {
+    if (f === 'key') return sortFieldVal(e, 'key') === 999;
+    if (f === 'name') return !e.name;
+    return !sortFieldVal(e, f);
+  }
+  /* 核心比较：按 sortChain 逐级比，先点的优先级高；空值沉底且不受升降序影响 */
+  function libCompare(a, b) {
+    for (let i = 0; i < lib.sortChain.length; i++) {
+      const f = lib.sortChain[i].f, d = lib.sortChain[i].d;
+      let r;
+      if (f === 'name') r = String(a.name).localeCompare(String(b.name), 'zh');
+      else {
+        const va = sortFieldVal(a, f), vb = sortFieldVal(b, f);
+        const ea = sortIsEmpty(a, f), eb = sortIsEmpty(b, f);
+        if (ea && !eb) return 1;      /* 空值永远沉底 */
+        if (!ea && eb) return -1;
+        r = va < vb ? -1 : va > vb ? 1 : 0;
+      }
+      if (r) return r * d;            /* 这一级能分出胜负，直接返回 */
+    }
+    return 0;                         /* 所有排序键都相等 */
+  }
+  function libSortBy(field) {
+    if (!lib.entries.length) return;
+    const found = lib.sortChain.filter(function (c) { return c.f === field; })[0];
+    if (found) found.d = -found.d;    /* 已存在：只翻转方向，保持优先级 */
+    else lib.sortChain.push({ f: field, d: 1 });   /* 新列：追加为最次级 */
+
+    const selKey = lib.entries[lib.sel] ? (lib.entries[lib.sel].file + '|' + lib.entries[lib.sel].size) : '';
+    lib.entries.sort(libCompare);
+    if (selKey) {
+      for (let i = 0; i < lib.entries.length; i++) {
+        if (lib.entries[i].file + '|' + lib.entries[i].size === selKey) { lib.sel = i; break; }
+      }
+    }
+    libPaintIndicators();
+    libRender();
+    libSave();
+    const chainTxt = lib.sortChain.map(function (c) {
+      return ({ bpm: 'BPM', key: '调性', dur: '时长', name: '曲名' }[c.f] || c.f) + (c.d > 0 ? '↑' : '↓');
+    }).join(' → ');
+    toast('排序：' + chainTxt, 1800);
+  }
+  function libPaintIndicators() {
+    const cols = document.getElementById('libCols');
+    if (!cols) return;
+    cols.querySelectorAll('span[data-sort]').forEach(function (s) {
+      const ind = s.querySelector('.sort-ind');
+      if (!ind) return;
+      const i = lib.sortChain.findIndex(function (c) { return c.f === s.getAttribute('data-sort'); });
+      if (i >= 0) {
+        const c = lib.sortChain[i];
+        ind.textContent = (c.d > 0 ? '▲' : '▼') + (lib.sortChain.length > 1 ? (i + 1) : '');
+        ind.classList.add('on');
+      } else {
+        ind.textContent = '';
+        ind.classList.remove('on');
+      }
+    });
+  }
+
   async function libPick() {
     if (window.showDirectoryPicker) {
       try {
@@ -11566,7 +11682,7 @@ const UI = (function () {
     libRender(); libSave();
     libRunQueue();
     const need = list.filter(function (e) { return !e.done; }).length;
-    toast('曲库已载入 ' + list.length + ' 首' + (need ? '，后台识别 ' + need + ' 首的 BPM 与调性' : ''), 2600);
+    toast('曲库已载入 ' + list.length + ' 首' + (need ? '，后台识别 BPM / 调性 / 时长（进度见列表上方）' : ''), 2600);
   }
 
   /* ---------- 轻量探测：只读文件头拿调性标签 ----------
@@ -11625,9 +11741,11 @@ const UI = (function () {
   async function libRunQueue(full) {
     if (lib.scanning) return;
     lib.scanning = true;
+    lib.scanAbort = false;
     let n = 0;
     try {
       for (;;) {
+        if (lib.scanAbort) break;              /* 被新的重扫接管，让位 */
         let idx = -1;
         for (let i = 0; i < lib.entries.length; i++) {
           if (!lib.entries[i].done) { idx = i; break; }
@@ -11636,17 +11754,17 @@ const UI = (function () {
         const e = lib.entries[idx];
         const f = lib.files[e.file + '|' + e.size];
         if (!f) { e.done = true; libPaintRow(idx); continue; }
-        if (full) {
-          /* 主动重扫：解码测 BPM（调性仍只认标签，不做音频分析） */
+        /* 需要解码分析的情况：主动重扫(full)，或默认扫描但这首还没有 BPM */
+        const needDecode = full || !e.bpm;
+        if (needDecode) {
           const r = await libDecode(f);
           if (r) {
-            /* 先记下「解码是否成功」，再释放 buffer —— 顺序反了会把整库都标成坏文件 */
             const okBuf = !!r.buf;
             if (r.buf) {
               e.dur = r.buf.duration;
               /* 一次异步分析同时拿 BPM + Key（web-bpm-key），比旧自研更准 */
               let lr = null;
-              try { lr = await BpmKeyLib.analyze(r.buf); } catch (err) {}
+              try { lr = await BpmKeyLib.analyze(r.buf, { maxSeconds: 45 }); } catch (err) {}
               if (lr) {
                 e.bpm = Math.round(lr.bpm * 10) / 10;
                 if (lr.key) KeyTool.setLibResult(r.buf, lr);
@@ -11668,24 +11786,31 @@ const UI = (function () {
             e.bad = true;
           }
         } else {
-          /* 默认路径：只读文件头里的调性标签，没标签就是未知 */
-          const tag = await libProbe(f);
-          if (tag) { e.key = tag; e.src = 'tag'; }
+          /* 已有 BPM（存档里带过来）：只读标签确认一下 KEY，秒过 */
+          if (!e.key) {
+            try { const tag = await libProbe(f); if (tag) { e.key = tag; e.src = 'tag'; } } catch (err) {}
+          }
           e.bad = false;
         }
         e.done = true;
         libPaintRow(idx);
-        if (++n % 8 === 0) libSave();
+        n++;
+        if (n % 10 === 0) {
+          try { toast((full ? '重新识别中 ' : '识别中 ') + n + '/' + lib.entries.length + ' 首…', 1500); } catch (e) {}
+        }
+        if (n % 8 === 0) libSave();
         await new Promise(function (res) { setTimeout(res, 10); });
       }
     } finally {
       lib.scanning = false;
+      lib.scanAbort = false;
       libSave();
       libRender();
       if (n) {
         const hasKey = lib.entries.filter(function (e) { return !!e.key; }).length;
-        toast('曲库已就绪：' + lib.entries.length + ' 首，' + hasKey + ' 首带调性标签' +
-          (full ? '　（已重新识别 BPM）' : ''), 2600);
+        const hasBpm = lib.entries.filter(function (e) { return !!e.bpm; }).length;
+        toast('曲库已就绪：' + lib.entries.length + ' 首，' + hasBpm + ' 首已识别 BPM，' + hasKey + ' 首有调性' +
+          (full ? '（已重新识别）' : ''), 2600);
       }
     }
   }
@@ -11723,10 +11848,22 @@ const UI = (function () {
     const recon = document.getElementById('libReconnect');
     const closeBtn = document.getElementById('libClose');
     if (pickBtn) pickBtn.addEventListener('click', function () { libPick(); });
+    const cols = document.getElementById('libCols');
+    if (cols) cols.addEventListener('click', function (ev) {
+      const s = ev.target.closest('span[data-sort]');
+      if (s) libSortBy(s.getAttribute('data-sort'));
+    });
     const rescan = document.getElementById('libRescan');
-    if (rescan) rescan.addEventListener('click', function () {
+    if (rescan) rescan.addEventListener('click', async function () {
       if (!lib.entries.length) { toast('先选一次文件夹', 1800); return; }
       if (!lib.connected) { toast('列表是上次的，先点「重新连接」授权文件夹', 2400); return; }
+      /* 若默认扫描（只读标签）还在跑，先让它停下，避免重扫被 scanning 锁直接丢弃 */
+      if (lib.scanning) {
+        lib.scanAbort = true;
+        for (let i = 0; i < 100 && lib.scanning; i++) {
+          await new Promise(function (r) { setTimeout(r, 50); });
+        }
+      }
       lib.entries.forEach(function (e) { e.done = false; e.bpm = 0; e.dur = 0; });
       libRender(); libSave();
       toast('开始重新识别：解码全部曲目、重算 BPM', 2200);
