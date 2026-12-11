@@ -8325,6 +8325,25 @@ const AudioEngine = (function () {
         d.grid = detectBeatGrid(buffer, d.bpm);
         d.gridPending = true;
         scheduleBeatTrack(d);
+        /* 异步精修：用 web-bpm-key 重估原始 BPM（同步 detectBpm 只求快）。
+           差异 > 0.3 且用户还没手动设速 / 推子没动，才重建网格。
+           库同时给出调性，顺手缓存给 KeyTool 用（同一次分析）。 */
+        (function (deckId, buf) {
+          BpmKeyLib.analyze(buf).then(function (r) {
+            if (!r || !isFinite(r.bpm) || r.bpm < 40 || r.bpm > 300) return;
+            const dd = decks[deckId];
+            if (!dd || dd.buffer !== buf) return;                 /* 已经换歌 */
+            if (dd.manualBpmSet || dd.grid && dd.grid.manualBpm) return;  /* 用户手动设过 */
+            if (Math.abs(dd.pitch || 0) > 0.01) return;            /* 推子动过，别捣乱 */
+            if (Math.abs(r.bpm - dd.bpm) <= 0.3) return;           /* 够准，不用改 */
+            dd.bpm = Math.round(r.bpm * 10) / 10;
+            dd.grid = detectBeatGrid(buf, dd.bpm);
+            dd.gridPending = true;
+            scheduleBeatTrack(dd);
+            applyFx();
+            try { if (window.__onBpmRefined) window.__onBpmRefined(deckId); } catch (e) {}
+          });
+        })(id, buffer);
       }
       d.startOffset = 0; d.lastBeat = -1;
       /* 换曲必须清掉「原始 BPM」记忆：那是上一首的基准，
@@ -10118,6 +10137,476 @@ function fitStage() {
 
 /* ===================== 模块：调性识别 ===================== */
 /* 三层回退：文件标签（ID3v2 TKEY / FLAC KEY / M4A initialkey）→ 音频分析（chroma）→ 认不出 */
+/* ===== web-bpm-key v0.1.0 (MIT, RemoveVocals) 内联：零依赖 BPM+Key 检测 ===== */
+const WebBpmKey = (function () {
+/**
+ * Zero-dependency musical BPM, key, Camelot wheel, and tap-tempo detection
+ * for the browser (Web Audio API) and Node.js.
+ *
+ * - Tempo: log-spectrum onset flux (~86 fps), autocorrelation, and a 4-multiple
+ *   beat comb on a 0.05 BPM grid with a mild prior around 120 BPM.
+ * - Key: 120-bin fine pitch-class histogram (65 Hz .. 2.1 kHz) with harmonic
+ *   sub-octave weighting, automatic tuning-offset compensation, folded to 12
+ *   pitch classes and correlated with Temperley's (2005) major/minor profiles.
+ *
+ * MIT License — built for https://removevocals.app/key-bpm-finder
+ */
+const DEFAULT_SAMPLE_RATE = 44_100;
+const DECIMATE = 4;
+/** Internal mono analysis sample rate (11,025 Hz). */
+const ANALYZE_RATE = DEFAULT_SAMPLE_RATE / DECIMATE;
+/** Longer songs are analyzed on their first 10 minutes by default. */
+const MAX_ANALYZE_SECONDS = 600;
+/** Minimum audio duration required for reliable tempo/key estimation. */
+const MIN_ANALYZE_SECONDS = 10;
+const NOTE_NAMES = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
+// Temperley (2005) key profiles from the Kostka-Payne corpus, tonic first.
+const MAJOR = [0.748, 0.06, 0.488, 0.082, 0.67, 0.46, 0.096, 0.715, 0.104, 0.366, 0.057, 0.4];
+const MINOR = [0.712, 0.084, 0.474, 0.618, 0.049, 0.46, 0.105, 0.747, 0.404, 0.067, 0.133, 0.33];
+// ---------- Key & Camelot helpers ----------
+/** Format as short notation: `{ tonic: 9, mode: 'minor' }` -> `"Am"`, C major -> `"C"`. */
+function keyShort(k) {
+    return `${NOTE_NAMES[k.tonic]}${k.mode === 'minor' ? 'm' : ''}`;
+}
+/** Format as full notation: `"A minor"`, `"C major"`. */
+function keyLong(k) {
+    return `${NOTE_NAMES[k.tonic]} ${k.mode}`;
+}
+/** Camelot wheel code: C major -> `"8B"`, A minor -> `"8A"`. */
+function camelot(k) {
+    const major = k.mode === 'major' ? k.tonic : (k.tonic + 3) % 12;
+    return `${((major * 7) % 12 + 7) % 12 + 1}${k.mode === 'major' ? 'B' : 'A'}`;
+}
+/** Camelot wheel neighbors that mix harmonically (same, -1, +1, relative major/minor). */
+function compatibleCamelots(k) {
+    const major = k.mode === 'major' ? k.tonic : (k.tonic + 3) % 12;
+    const num = ((major * 7) % 12 + 7) % 12 + 1;
+    const letter = k.mode === 'major' ? 'B' : 'A';
+    const other = k.mode === 'major' ? 'A' : 'B';
+    const prev = num === 1 ? 12 : num - 1;
+    const next = num === 12 ? 1 : num + 1;
+    return { same: `${num}${letter}`, down: `${prev}${letter}`, up: `${next}${letter}`, relative: `${num}${other}` };
+}
+/** Relative major or minor key (e.g. A minor <-> C major). */
+function relative(k) {
+    return k.mode === 'major' ? { tonic: (k.tonic + 9) % 12, mode: 'minor' } : { tonic: (k.tonic + 3) % 12, mode: 'major' };
+}
+/** Transpose a key by an integer number of semitones. */
+function transpose(k, semitones) {
+    return { tonic: (((k.tonic + semitones) % 12) + 12) % 12, mode: k.mode };
+}
+/** Parse `"Am"`, `"F#"`, `"Bbm"`, `"C#m"`, `"Db"` into a `Key`, or `null` if invalid. */
+function parseKey(s) {
+    const m = /^([A-G])([#b]?)(m?)$/.exec((s ?? '').trim());
+    if (!m)
+        return null;
+    const base = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }[m[1]];
+    const tonic = (base + (m[2] === '#' ? 1 : m[2] === 'b' ? 11 : 0)) % 12;
+    return { tonic, mode: m[3] ? 'minor' : 'major' };
+}
+/** Compute tap tempo from a sequence of timestamps (ms). Resets after pauses > `maxGapMs`. */
+function computeTapBpm(timestampsMs, maxGapMs = 2500) {
+    if (timestampsMs.length < 2)
+        return null;
+    let start = 0;
+    for (let i = 1; i < timestampsMs.length; i++) {
+        if (timestampsMs[i] - timestampsMs[i - 1] > maxGapMs)
+            start = i;
+    }
+    const run = timestampsMs.slice(start);
+    if (run.length < 2)
+        return null;
+    const recent = run.slice(-9);
+    const span = recent[recent.length - 1] - recent[0];
+    if (span <= 0)
+        return null;
+    const avgMs = span / (recent.length - 1);
+    const raw = 60_000 / avgMs;
+    if (!Number.isFinite(raw) || raw < 20 || raw > 360)
+        return null;
+    return { bpm: Math.round(raw * 10) / 10, taps: run.length };
+}
+/** Format BPM alongside its half-time and double-time alternatives. */
+function formatBpm(bpm) {
+    const nearInt = Math.abs(bpm - Math.round(bpm)) < 0.25;
+    const base = nearInt ? Math.round(bpm) : Math.round(bpm * 10) / 10;
+    const fmt = (v) => Number(v.toFixed(2)).toString();
+    return { main: fmt(base), half: fmt(base / 2), double: fmt(base * 2) };
+}
+// ---------- Signal preparation & FFT ----------
+/**
+ * Downmix to mono and resample/decimate to `ANALYZE_RATE` (11,025 Hz).
+ * For 44,100 Hz input uses an exact 4x box-filter decimation; for other
+ * sample rates (such as 48,000 Hz) applies box-averaged linear resampling.
+ */
+function toAnalysisMono(audio, maxSeconds = MAX_ANALYZE_SECONDS) {
+    const sr = audio.sampleRate ?? DEFAULT_SAMPLE_RATE;
+    if (!Number.isFinite(sr) || sr <= 0) {
+        throw new RangeError(`Invalid sampleRate: ${sr}`);
+    }
+    const right = audio.right;
+    const rawLen = right ? Math.min(audio.left.length, right.length) : audio.left.length;
+    const n = Math.min(rawLen, Math.floor(maxSeconds * sr));
+    if (Math.abs(sr - DEFAULT_SAMPLE_RATE) < 1) {
+        const out = new Float32Array(Math.floor(n / DECIMATE));
+        for (let i = 0; i < out.length; i++) {
+            let s = 0;
+            const o = i * DECIMATE;
+            if (right) {
+                for (let j = 0; j < DECIMATE; j++)
+                    s += audio.left[o + j] + right[o + j];
+                out[i] = s / (2 * DECIMATE);
+            }
+            else {
+                for (let j = 0; j < DECIMATE; j++)
+                    s += audio.left[o + j];
+                out[i] = s / DECIMATE;
+            }
+        }
+        return out;
+    }
+    const ratio = sr / ANALYZE_RATE;
+    const outLen = Math.floor(n / ratio);
+    const out = new Float32Array(outLen);
+    const sampleAt = (idx) => (right ? 0.5 * (audio.left[idx] + right[idx]) : audio.left[idx]);
+    if (ratio > 1) {
+        for (let i = 0; i < outLen; i++) {
+            const start = Math.floor(i * ratio);
+            const end = Math.min(n, Math.max(start + 1, Math.floor((i + 1) * ratio)));
+            let sum = 0;
+            for (let j = start; j < end; j++)
+                sum += sampleAt(j);
+            out[i] = sum / (end - start);
+        }
+    }
+    else {
+        for (let i = 0; i < outLen; i++) {
+            const pos = i * ratio;
+            const idx = Math.floor(pos);
+            const frac = pos - idx;
+            const a = sampleAt(idx);
+            const b = idx + 1 < n ? sampleAt(idx + 1) : a;
+            out[i] = a + (b - a) * frac;
+        }
+    }
+    return out;
+}
+class Radix2Fft {
+    n;
+    rev;
+    cos;
+    sin;
+    window;
+    re;
+    im;
+    constructor(n) {
+        this.n = n;
+        const bits = Math.log2(n);
+        this.rev = new Uint32Array(n);
+        for (let i = 0; i < n; i++) {
+            let r = 0;
+            for (let b = 0; b < bits; b++)
+                r |= ((i >> b) & 1) << (bits - 1 - b);
+            this.rev[i] = r;
+        }
+        this.cos = new Float64Array(n / 2);
+        this.sin = new Float64Array(n / 2);
+        for (let i = 0; i < n / 2; i++) {
+            this.cos[i] = Math.cos((-2 * Math.PI * i) / n);
+            this.sin[i] = Math.sin((-2 * Math.PI * i) / n);
+        }
+        this.window = new Float64Array(n);
+        for (let i = 0; i < n; i++)
+            this.window[i] = 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / n);
+        this.re = new Float64Array(n);
+        this.im = new Float64Array(n);
+    }
+    magnitudes(x, from, mag) {
+        const { n, re, im, rev } = this;
+        for (let i = 0; i < n; i++) {
+            const v = from + i < x.length ? x[from + i] * this.window[i] : 0;
+            re[rev[i]] = v;
+            im[rev[i]] = 0;
+        }
+        for (let size = 2; size <= n; size <<= 1) {
+            const half = size >> 1;
+            const step = n / size;
+            for (let start = 0; start < n; start += size) {
+                for (let k = 0; k < half; k++) {
+                    const c = this.cos[k * step];
+                    const s = this.sin[k * step];
+                    const a = start + k;
+                    const b = a + half;
+                    const tr = re[b] * c - im[b] * s;
+                    const ti = re[b] * s + im[b] * c;
+                    re[b] = re[a] - tr;
+                    im[b] = im[a] - ti;
+                    re[a] += tr;
+                    im[a] += ti;
+                }
+            }
+        }
+        for (let k = 0; k < n / 2; k++)
+            mag[k] = Math.hypot(re[k], im[k]);
+    }
+}
+const tick = () => new Promise((r) => setTimeout(r, 0));
+// ---------- Tempo ----------
+const ONSET_N = 1024;
+const ONSET_HOP = 128;
+/** Onset envelope frame rate (~86.13 fps at 11,025 Hz). */
+const ONSET_FPS = ANALYZE_RATE / ONSET_HOP;
+const BPM_MIN = 60;
+const BPM_MAX = 200;
+/** Onset strength per frame: positive change of the log spectrum with local mean removed. */
+async function onsetEnvelope(x, onProgress) {
+    const fft = new Radix2Fft(ONSET_N);
+    const bins = ONSET_N / 2;
+    const frames = Math.max(0, Math.floor((x.length - ONSET_N) / ONSET_HOP) + 1);
+    const env = new Float32Array(frames);
+    let prev = new Float64Array(bins);
+    let cur = new Float64Array(bins);
+    for (let f = 0; f < frames; f++) {
+        fft.magnitudes(x, f * ONSET_HOP, cur);
+        let flux = 0;
+        for (let k = 1; k < bins; k++) {
+            const l = Math.log1p(100 * cur[k]);
+            const d = l - prev[k];
+            if (f > 0 && d > 0)
+                flux += d;
+            cur[k] = l;
+        }
+        env[f] = flux;
+        [prev, cur] = [cur, prev];
+        if (f % 512 === 511) {
+            onProgress?.(f / frames);
+            await tick();
+        }
+    }
+    const w = Math.round(ONSET_FPS / 2);
+    const out = new Float32Array(frames);
+    let sum = 0;
+    const cs = new Float64Array(frames + 1);
+    for (let i = 0; i < frames; i++) {
+        sum += env[i];
+        cs[i + 1] = sum;
+    }
+    for (let i = 0; i < frames; i++) {
+        const a = Math.max(0, i - w);
+        const b = Math.min(frames, i + w + 1);
+        out[i] = Math.max(0, env[i] - (cs[b] - cs[a]) / (b - a));
+    }
+    return out;
+}
+/** Estimate tempo in BPM (60..200) from an onset strength envelope. */
+function tempoFromEnvelope(env, fps = ONSET_FPS) {
+    const maxLag = Math.ceil((4 * 60 * fps) / BPM_MIN) + 2;
+    const n = env.length;
+    if (n < maxLag * 2)
+        return 0;
+    let mean = 0;
+    for (let i = 0; i < n; i++)
+        mean += env[i];
+    mean /= n;
+    const e = new Float64Array(n);
+    for (let i = 0; i < n; i++)
+        e[i] = env[i] - mean;
+    const ac = new Float64Array(maxLag + 1);
+    for (let lag = 0; lag <= maxLag; lag++) {
+        let s = 0;
+        for (let i = lag; i < n; i++)
+            s += e[i] * e[i - lag];
+        ac[lag] = s / (n - lag);
+    }
+    const at = (lag) => {
+        const i = Math.floor(lag);
+        const f = lag - i;
+        return i + 1 <= maxLag ? ac[i] * (1 - f) + ac[i + 1] * f : 0;
+    };
+    let best = 0;
+    let bestScore = -Infinity;
+    for (let bpm = BPM_MIN; bpm <= BPM_MAX + 1e-9; bpm += 0.05) {
+        const period = (60 * fps) / bpm;
+        const comb = at(period) + 0.5 * at(2 * period) + 0.33 * at(3 * period) + 0.25 * at(4 * period);
+        const prior = Math.exp(-0.5 * (Math.log2(bpm / 120) / 0.9) ** 2);
+        const score = comb * (0.5 + 0.5 * prior);
+        if (score > bestScore) {
+            bestScore = score;
+            best = bpm;
+        }
+    }
+    return Math.round(best * 10) / 10;
+}
+// ---------- Musical key ----------
+const KEY_N = 8192;
+const KEY_HOP = 4096;
+const F_LO = 65;
+const F_HI = 2100;
+const HISTOGRAM_DEFAULTS = { harmonics: 4, decay: 0.6 };
+/** 120-bin fine pitch-class histogram folded across octaves (bin i = pitch class i/10, 0 = C). */
+async function pitchHistogram(x, onProgress, opts = HISTOGRAM_DEFAULTS) {
+    const fft = new Radix2Fft(KEY_N);
+    const mag = new Float64Array(KEY_N / 2);
+    const fine = new Float64Array(120);
+    const kLo = Math.ceil((F_LO * KEY_N) / ANALYZE_RATE);
+    const kHi = Math.floor((F_HI * KEY_N) / ANALYZE_RATE);
+    const where = new Float64Array(kHi + 1);
+    for (let k = kLo; k <= kHi; k++) {
+        const midi = 69 + 12 * Math.log2((k * ANALYZE_RATE) / KEY_N / 440);
+        where[k] = (((midi % 12) + 12) % 12) * 10;
+    }
+    const frames = Math.max(0, Math.floor((x.length - KEY_N) / KEY_HOP) + 1);
+    for (let f = 0; f < frames; f++) {
+        fft.magnitudes(x, f * KEY_HOP, mag);
+        let top = 0;
+        for (let k = kLo; k <= kHi; k++)
+            top = Math.max(top, mag[k]);
+        if (top < 1e-3)
+            continue;
+        for (let k = kLo + 1; k < kHi; k++) {
+            if (mag[k] <= mag[k - 1] || mag[k] < mag[k + 1])
+                continue;
+            const v = mag[k] / top;
+            for (let h = 1; h <= opts.harmonics; h++) {
+                const pos = (where[k] - 120 * Math.log2(h) + 1200) % 120;
+                const i = Math.floor(pos);
+                const frac = pos - i;
+                const w = v * opts.decay ** (h - 1);
+                fine[i % 120] += w * (1 - frac);
+                fine[(i + 1) % 120] += w * frac;
+            }
+        }
+        if (f % 64 === 63) {
+            onProgress?.(f / frames);
+            await tick();
+        }
+    }
+    return fine;
+}
+/** Estimate tuning offset in semitones (-0.5..0.5) and fold the 120-bin histogram to 12 chroma classes. */
+function chromaFromHistogram(fine) {
+    let c = 0;
+    let s = 0;
+    for (let i = 0; i < 120; i++) {
+        const a = (2 * Math.PI * i) / 10;
+        c += fine[i] * Math.cos(a);
+        s += fine[i] * Math.sin(a);
+    }
+    const tuning = Math.atan2(s, c) / (2 * Math.PI);
+    const chroma = new Float64Array(12);
+    for (let i = 0; i < 120; i++) {
+        const v = i / 10 - tuning;
+        const p = Math.round(v);
+        const dev = v - p;
+        chroma[((p % 12) + 12) % 12] += fine[i] * Math.cos(Math.PI * dev) ** 2;
+    }
+    return { chroma, tuning };
+}
+function pearson(a, b) {
+    const n = a.length;
+    let ma = 0;
+    let mb = 0;
+    for (let i = 0; i < n; i++) {
+        ma += a[i];
+        mb += b[i];
+    }
+    ma /= n;
+    mb /= n;
+    let num = 0;
+    let da = 0;
+    let db = 0;
+    for (let i = 0; i < n; i++) {
+        const x = a[i] - ma;
+        const y = b[i] - mb;
+        num += x * y;
+        da += x * x;
+        db += y * y;
+    }
+    return da && db ? num / Math.sqrt(da * db) : 0;
+}
+/** Rank all 24 major and minor keys by Pearson correlation, highest first. */
+function rankKeys(chroma) {
+    const out = [];
+    for (let tonic = 0; tonic < 12; tonic++) {
+        for (const [mode, profile] of [['major', MAJOR], ['minor', MINOR]]) {
+            const rotated = Array.from({ length: 12 }, (_, i) => profile[(i - tonic + 12) % 12]);
+            out.push({ tonic, mode, score: pearson(chroma, rotated) });
+        }
+    }
+    return out.sort((a, b) => b.score - a.score);
+}
+// ---------- Top-level API ----------
+class AnalyzeError extends Error {
+    reason;
+    constructor(reason) {
+        super(reason === 'short' ? 'Audio must be at least 10 seconds long.' : 'Audio appears to be silent.');
+        this.name = 'AnalyzeError';
+        this.reason = reason;
+    }
+}
+/** Detect BPM, musical key, tuning offset, and confidence margin from PCM audio. */
+async function analyze(audio, options = {}) {
+    const { onProgress, maxSeconds = MAX_ANALYZE_SECONDS, histogram = HISTOGRAM_DEFAULTS } = options;
+    const x = toAnalysisMono(audio, maxSeconds);
+    const seconds = x.length / ANALYZE_RATE;
+    if (seconds < MIN_ANALYZE_SECONDS)
+        throw new AnalyzeError('short');
+    let peak = 0;
+    for (let i = 0; i < x.length; i += 7)
+        peak = Math.max(peak, Math.abs(x[i]));
+    if (peak < 1e-3)
+        throw new AnalyzeError('silent');
+    const env = await onsetEnvelope(x, (f) => onProgress?.(f * 0.6));
+    const bpm = tempoFromEnvelope(env);
+    const fine = await pitchHistogram(x, (f) => onProgress?.(0.6 + f * 0.4), histogram);
+    const { chroma, tuning } = chromaFromHistogram(fine);
+    const ranked = rankKeys(chroma);
+    onProgress?.(1);
+    return {
+        bpm,
+        key: ranked[0],
+        runnerUp: ranked[1],
+        keyMargin: ranked[0].score - ranked[1].score,
+        tuningOffset: Math.round(tuning * 1000) / 1000,
+        seconds,
+    };
+}
+/** Convenience wrapper for Web Audio API `AudioBuffer` objects. */
+async function analyzeAudioBuffer(buffer, options) {
+    const left = buffer.getChannelData(0);
+    const right = buffer.numberOfChannels > 1 ? buffer.getChannelData(1) : undefined;
+    return analyze({ left, right, sampleRate: buffer.sampleRate }, options);
+}
+
+return { DEFAULT_SAMPLE_RATE, ANALYZE_RATE, MAX_ANALYZE_SECONDS, MIN_ANALYZE_SECONDS, NOTE_NAMES, keyShort, keyLong, camelot, compatibleCamelots, relative, transpose, parseKey, computeTapBpm, formatBpm, toAnalysisMono, ONSET_FPS, onsetEnvelope, tempoFromEnvelope, HISTOGRAM_DEFAULTS, pitchHistogram, chromaFromHistogram, rankKeys, AnalyzeError, analyze, analyzeAudioBuffer };
+})();
+/* ===== end web-bpm-key ===== */
+
+/* BpmKeyLib：一次异步分析同时拿到 BPM + Key。
+   老 detectBpm / KeyTool.analyze 是同步的，库却是异步的（内部会 await 让出主线程）。
+   用 WeakMap 缓存每个 AudioBuffer 的 Promise，同一首歌只算一次，
+   BPM 精修与调性读取共享同一次结果。 */
+const BpmKeyLib = (function () {
+  const cache = new WeakMap();
+  function analyze(buf) {
+    if (!buf || !buf.length) return Promise.resolve(null);
+    if (cache.has(buf)) return cache.get(buf);
+    const p = WebBpmKey.analyzeAudioBuffer(buf).then(function (r) {
+      return {
+        bpm: r.bpm,
+        bpmFormat: WebBpmKey.formatBpm(r.bpm),
+        key: r.key ? WebBpmKey.keyShort(r.key) : null,
+        runnerUp: r.runnerUp ? WebBpmKey.keyShort(r.runnerUp) : null,
+        margin: r.keyMargin,
+        tuning: r.tuningOffset,
+        seconds: r.seconds
+      };
+    }).catch(function () { return null; });
+    cache.set(buf, p);
+    return p;
+  }
+  return { analyze: analyze };
+})();
 const KeyTool = (function () {
   const NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
   const FLAT = { Db: 'C#', Eb: 'D#', Gb: 'F#', Ab: 'G#', Bb: 'A#', Cb: 'B', Fb: 'E' };
@@ -10279,7 +10768,15 @@ const KeyTool = (function () {
     } catch (e) { return null; }
   }
 
-  /* ---------- 音频分析：chroma + Krumhansl 模板 ---------- */
+  /* ---------- 音频分析：web-bpm-key 优先，自研 chroma 兜底 ----------
+     analyzeSync 是老的自研实现（同步、约 20ms）。新的 analyze 优先读
+     BpmKeyLib 的异步分析结果（Temperley profile + 调音补偿 + 置信度），
+     没跑过时返回 null —— 调用点会 await 库分析后再读一次。 */
+  let libResultCache = null;   /* { buf, key, margin, runnerUp } */
+  function setLibResult(buf, r) {
+    if (!r || !r.key) return;
+    libResultCache = { buf: buf, key: r.key, margin: r.margin, runnerUp: r.runnerUp };
+  }
   const MAJOR = [6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 3.66, 2.29, 2.88];
   const MINOR = [6.33, 2.68, 3.52, 5.38, 2.60, 3.53, 2.54, 4.75, 3.98, 2.69, 3.34, 3.17];
 
@@ -10447,7 +10944,16 @@ const KeyTool = (function () {
     camelot: camelot,
     compat: compat,
     fromTags: fromTags,
-    analyze: analyzeBuffer
+    setLibResult: setLibResult,
+    getLibInfo: function (buf) {
+      return (libResultCache && libResultCache.buf === buf) ? libResultCache : null;
+    },
+    /* 同步入口：库结果命中就用（含置信度判定），否则回退自研 chroma */
+    analyze: function (buf) {
+      const lib = (libResultCache && libResultCache.buf === buf) ? libResultCache : null;
+      if (lib && lib.key) return { key: lib.key, score: lib.margin, source: 'lib' };
+      return analyzeBuffer(buf);
+    }
   };
 })();
 
@@ -10801,15 +11307,19 @@ const UI = (function () {
             deckKeyWait[deck] = true; paintKey(deck);
             const tkn = deckKeyToken[deck];
             setTimeout(function () {
-              if (deckKeyToken[deck] !== tkn) return;
-              let a = null;
-              try { a = KeyTool.analyze(buf); } catch (e) {}
-              if (deckKeyToken[deck] !== tkn) return;      /* 已经换歌，丢弃结果 */
-              deckKeyWait[deck] = false;
-              if (a && a.key) { deckKey[deck] = a.key; deckKeySrc[deck] = 'ana'; }
-              else { deckKey[deck] = ''; deckKeySrc[deck] = 'none'; }
-              paintKey(deck);
-            }, 140);
+              /* 用 web-bpm-key 做一次异步分析（BPM 精修已在 setBuffer 触发，
+                 这里读同一份缓存，不会重算）；完成后再读调性。 */
+              BpmKeyLib.analyze(buf).then(function (r) {
+                if (r) KeyTool.setLibResult(buf, r);
+                if (deckKeyToken[deck] !== tkn) return;   /* 已经换歌 */
+                let a = null;
+                try { a = KeyTool.analyze(buf); } catch (e) {}
+                deckKeyWait[deck] = false;
+                if (a && a.key) { deckKey[deck] = a.key; deckKeySrc[deck] = 'ana'; }
+                else { deckKey[deck] = ''; deckKeySrc[deck] = 'none'; }
+                paintKey(deck);
+              });
+            }, 120);
           }
         }
         /* 顺带把时长 / BPM 回写到曲库，下次打开列表就有数，不用重新扫 */
@@ -11134,7 +11644,15 @@ const UI = (function () {
             const okBuf = !!r.buf;
             if (r.buf) {
               e.dur = r.buf.duration;
-              e.bpm = AudioEngine.detectBpm(r.buf);
+              /* 一次异步分析同时拿 BPM + Key（web-bpm-key），比旧自研更准 */
+              let lr = null;
+              try { lr = await BpmKeyLib.analyze(r.buf); } catch (err) {}
+              if (lr) {
+                e.bpm = Math.round(lr.bpm * 10) / 10;
+                if (lr.key) KeyTool.setLibResult(r.buf, lr);
+              } else {
+                e.bpm = AudioEngine.detectBpm(r.buf);
+              }
               if (!r.tag) {
                 /* 没有标签才估算，标成 ana 让界面能区分 */
                 try {
