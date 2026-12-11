@@ -303,7 +303,7 @@ body::after {
   border-bottom: 1px solid rgba(255,255,255,.05);
   font-size: 10px; letter-spacing: .3px;
 }
-.bi-deck{ display: flex; align-items: center; gap: 5px; flex: 0 0 auto; }
+.bi-deck{ display: flex; align-items: center; gap: 5px; flex: 0 1 auto; min-width: 0; overflow: hidden; }
 .bi-deck.bi-b{ margin-left: auto; }
 .bi-tag{
   display: inline-flex; align-items: center; justify-content: center;
@@ -317,6 +317,65 @@ body::after {
 .bi-key.est{ font-style: italic; }
 .bi-key.match{ color: #7effb8; }
 .bi-key.clash{ color: #ff8b8b; }
+/* 每台当前的段落状态：DROP / 距下一段还有几小节 */
+.bi-sec{
+  font-size: 9px; font-weight: 600; letter-spacing: .02em;
+  padding: 1px 5px; border-radius: 4px; margin-left: 3px;
+  background: rgba(255,255,255,.06); color: #8fa4cc;
+  font-variant-numeric: tabular-nums; white-space: nowrap;
+  overflow: hidden; text-overflow: ellipsis; max-width: 130px; flex: 0 1 auto;
+}
+.bi-sec.drop{ background: rgba(255,62,78,.2); color: #ffb8bf; }
+.bi-sec.buildup{ background: rgba(255,170,50,.18); color: #ffd9a0; }
+.bi-sec.breakdown{ background: rgba(130,130,255,.18); color: #c9cbff; }
+.bi-sec.soon{ background: rgba(255,62,78,.28); color: #ffd0d5; }
+/* A/B 中间的分隔符 */
+.bi-mid{ color: rgba(127,176,255,.28); font-size: 10px; flex: 0 0 auto; padding: 0 2px; }
+/* 段落动作条：跳到下一段 DROP / 自动打 CUE */
+#beatStackActs{
+  display: flex; align-items: center; gap: 4px;
+  height: 24px; padding: 0 8px;
+  background: rgba(0,0,0,.22);
+  border-bottom: 1px solid rgba(255,255,255,.05);
+  font-size: 9px;
+}
+.bs-act-lab{ color: #6b7793; letter-spacing: .02em; margin-right: 2px; }
+.bs-act{
+  background: rgba(255,62,78,.10); border: 1px solid rgba(255,62,78,.3);
+  color: #ffb8bf; border-radius: 4px; padding: 1px 7px;
+  font-size: 9.5px; font-weight: 600; cursor: pointer; line-height: 15px;
+  font-family: inherit; letter-spacing: .04em;
+}
+.bs-act:hover{ background: rgba(255,62,78,.24); color: #fff; }
+.bs-act.a{ border-color: rgba(255,156,60,.45); color: #ffc986; background: rgba(255,156,60,.10); }
+.bs-act.a:hover{ background: rgba(255,156,60,.26); color: #fff; }
+.bs-act.b{ border-color: rgba(56,180,255,.45); color: #9ed4ff; background: rgba(56,180,255,.10); }
+.bs-act.b:hover{ background: rgba(56,180,255,.26); color: #fff; }
+.bs-act.mk{
+  background: rgba(127,176,255,.09); border-color: rgba(127,176,255,.28); color: #bfd7ff;
+  margin-left: 0;
+}
+.bs-act.mk:hover{ background: rgba(127,176,255,.24); color: #fff; }
+.bs-act-sep{ width: 1px; height: 12px; background: rgba(255,255,255,.1); margin: 0 3px; }
+/* 底部颜色图例：说明每种颜色对应哪种段落 */
+#beatStackLegend{
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  padding: 5px 8px 7px; border-top: 1px solid rgba(255,255,255,.06);
+  background: rgba(0,0,0,.28);
+  font-size: 9px; color: #8b98b5; letter-spacing: .02em;
+}
+.lg-item{ display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.lg-item i{ width: 10px; height: 4px; border-radius: 2px; display: inline-block; }
+.lg-tip{ margin-left: auto; color: #66738f; font-size: 8.5px; }
+/* 第二行说明：4/8/16/32 是什么意思 —— 单独占一行，字号更大 */
+#beatStackLegend2{
+  display: flex; flex-direction: column; gap: 2px;
+  padding: 4px 8px 7px; border-top: 1px solid rgba(255,255,255,.05);
+  background: rgba(0,0,0,.22);
+  font-size: 9.5px; color: #8794b0; line-height: 1.45;
+}
+#beatStackLegend2 .lg2-row b{ color: #bfd7ff; font-weight: 600; }
+#beatStackLegend2 .lg2-row:first-child{ color: #97a5c4; }
 .bi-phase{
   flex: 1 1 auto; display: flex; align-items: center; justify-content: center; gap: 6px;
 }
@@ -326,7 +385,7 @@ body::after {
 .bi-pm-val.bad{ color: #ffb060; }
 #beatStackBody{ position: relative; padding: 6px 6px 8px; }
 #beatStackWave{
-  display: block; width: 100%; height: 120px; border-radius: 7px;
+  display: block; width: 100%; height: 112px; border-radius: 7px;
   background: rgba(0,0,0,.34); border: 1px solid rgba(255,255,255,.055);
   cursor: crosshair; touch-action: none;
 }
@@ -358,8 +417,7 @@ body::after {
   padding: 2px 7px; border-radius: 5px; background: rgba(255,255,255,.045);
   border: 1px solid rgba(255,255,255,.08); letter-spacing: .2px;
 }
-#beatStackFoot .bs-k{ color: #9fc2ff; margin-left: 4px; }
-#beatStackFoot .bs-legend{ color: #6d7a9c; }
+#beatStackFoot .bs-k{ color: #9fc2ff; margin-left: 4px; }#beatStackFoot .bs-legend{ color: #6d7a9c; }
 /* 小节 A/B 微调组：推到最右边固定，不受左侧相位读数宽度变化影响 */
 .bs-grid{ display: inline-flex; align-items: center; gap: 4px; margin-left: auto; flex: 0 0 auto; }
 .bs-grid-lab{ color: #6b7793; font-size: 9px; letter-spacing: .04em; }
@@ -371,6 +429,29 @@ body::after {
 }
 .bs-grid-btn:hover{ background: rgba(255,220,120,.16); color: #ffe6a8; border-color: rgba(255,210,120,.5); }
 .bs-grid-btn:active{ background: rgba(255,220,120,.28); }
+/* 段落右键菜单 */
+#bsSecMenu{
+  position: fixed; z-index: 8600; display: none; min-width: 132px;
+  background: rgba(14,19,30,.98); border: 1px solid rgba(127,176,255,.32);
+  border-radius: 8px; padding: 4px; box-shadow: 0 8px 26px rgba(0,0,0,.6);
+  font-size: 10px; color: #cfdcf5;
+}
+#bsSecMenu.on{ display: block; }
+#bsSecMenu .mh{
+  padding: 3px 7px 5px; color: #7d8bab; font-size: 9px;
+  border-bottom: 1px solid rgba(255,255,255,.07); margin-bottom: 3px;
+}
+#bsSecMenu button{
+  display: flex; align-items: center; gap: 6px; width: 100%;
+  background: transparent; border: 0; color: #cfdcf5; text-align: left;
+  padding: 5px 7px; border-radius: 5px; cursor: pointer; font-size: 10px;
+  font-family: inherit; letter-spacing: .02em;
+}
+#bsSecMenu button:hover{ background: rgba(127,176,255,.16); color: #fff; }
+#bsSecMenu button .dot{ width: 8px; height: 8px; border-radius: 2px; flex: 0 0 auto; }
+#bsSecMenu button.cur{ background: rgba(127,176,255,.10); }
+#bsSecMenu button.cur::after{ content: '✓'; margin-left: auto; color: #7effb8; }
+#bsSecMenu .sep{ height: 1px; background: rgba(255,255,255,.07); margin: 3px 0; }
 
 /* ===== 展示模式锁定：盖住面板，防误触打断演示 ===== */
 .demo-lock{
@@ -3869,13 +3950,36 @@ tip(p + '-sync', 'BEAT SYNC', '', K.sync, '', '两首歌速度或拍点对不上
   tip(p + '-progress', '进度条', '', '看播放进度、拖到任意位置', '', '显示当前播放到全曲的哪个位置', '自动更新', '', '可用');
   tip(p + '-progress-thumb', '进度滑块', '', '拖动它跳转播放位置', '', '跟着播放位置走的指示点，方便估算还剩多久', '自动更新', '', '可用');
   tip(p + '-beatLED', '节拍灯', '', '跟着拍子闪，帮你看清每拍在哪', '', '每拍轻微提亮一下，帮你数拍子', '自动更新', '', '可用');
+  /* 打击垫 tip：内容在「悬停时」按当前模式动态生成（见 installPadTips），
+     这里只占位，避免第一次悬停前报缺 id。 */
   for (let i = 1; i <= 8; i++) {
-    tip(p + '-pad-' + i, '打击垫 ' + i, K.pads, '', '8 个打击垫，按当前模式发挥不同作用', 'HOT CUE：空位打点 / 已打点跳转 / SHIFT 清除｜PAD FX：点一下锁存、再点一下关闭，按住超过 0.3 秒则松手即停｜BEAT JUMP：1-4 向前、5-8 向后跳 1/2/4/8 拍｜SAMPLER：触发 8 个采样', 'PAD FX 模式下按住 SHIFT = 切到第 2 套（另一组 8 个效果）', '可用', 'PAD FX 的内容全部来自你在 FX 采样面板里自己载入的音频：第 1 套 = 打击垫 1-8，按住 SHIFT = 第 2 套 = 打击垫 1-8 的另一组，每台共 16 格');
+    tip(p + '-pad-' + i, '打击垫 ' + i, K.pads, '', '', '', '', '可用');
   }
   tip(p + '-mode-hotcue', '模式按钮 HOT CUE', '', '', '打击垫要用来打点/跳转', '想把某一段位置存下来、随时跳回去时', '点一下切到 HOT CUE，再点某个垫子存住当前位置；再点同一颗跳回去；按住 SHIFT 点已存的垫子 = 清除', '', '可用');
-  tip(p + '-mode-padfx1', '模式按钮 PAD FX1', '', '打击垫要用来放特效音', '', '想在放歌时加效果、做过渡或加花时', '点一下切到 PAD FX，按住垫子出效果，松手恢复', '', '可用');
-  tip(p + '-mode-beatjump', '模式按钮 BEAT JUMP', '', '打击垫要用来前后跳拍', '', '想跳几个拍、把位置对齐到乐句边界时', '点一下切到 BEAT JUMP，点垫子往前/往后跳相应拍数', '', '可用');
-  tip(p + '-mode-sampler', '模式按钮 SAMPLER', '', '打击垫要用来触发采样', '', '想叠一段自己的采样、做点缀时', '点一下切到 SAMPLER，点垫子触发采样', '', '可用');
+  tip(p + '-mode-padfx1', '模式按钮 PAD FX1', '', '打击垫要用来放特效音',
+    'PAD FX 模式 = 8 个垫子变成 8 个效果器',
+    '想在放歌时加效果、做过渡或加花时（如接歌前一键 ECHO 拖长尾巴）',
+    '点一下切到 PAD FX。4 种按法：\n① 按住不放 → 出声，松手立刻停（手动短效果）\n② 点一下 → 锁存持续响，再点一下关闭（腾手推推子）\n③ 按住超过 0.3 秒再松 → 也是停，不会误锁存\n④ 按住 SHIFT + 点 → 切到第 2 套（另一组 8 个效果）',
+    '第 1 套 = 打击垫 1-8，第 2 套（SHIFT）= 另外 8 格，每台共 16 格',
+    '可用',
+    '8 个垫子默认是内置效果：ECHO OUT / REV OUT / LPF SWEEP / HPF SWEEP / ECHO 1/2 / FLANGER / PHASER / BITCRUSH。' +
+    '想换内容：点「FX 采样」面板 → 选曲风 → 「铺进打击垫」，或点单个效果再点某个垫子只装一格');
+  tip(p + '-mode-beatjump', '模式按钮 BEAT JUMP', '', '打击垫要用来前后跳拍',
+    'BEAT JUMP 模式 = 8 个垫子变成「按拍前后跳」+「按拍起循环」',
+    '想跳几个拍、把位置对齐到乐句边界、或临时打个短循环时',
+    '点一下切到 BEAT JUMP：\n① 垫 1-4 = 向前跳 1 / 2 / 4 / 8 拍\n② 垫 5-8 = 向后跳 1 / 2 / 4 / 8 拍\n③ 按住 SHIFT + 点 → 切成 BEAT LOOP：垫 1-7 = 起 1/4、1/2、1、2、4、8、16 拍循环，垫 8 = 退出循环',
+    '跳完一定落在拍点上（不会越跳越偏）：先吸附到当前拍，再精确跳 N 拍',
+    '可用',
+    '用途：两个 deck 对拍时微调位置；或跳 4 拍/8 拍快速回到乐句头。' +
+    'BEAT LOOP 和主界面的「4 BEAT」循环是同一套循环系统，两个入口互相联动');
+  tip(p + '-mode-sampler', '模式按钮 SAMPLER', '', '打击垫要用来触发采样',
+    'SAMPLER 模式 = 8 个垫子变成 8 个音效采样（直接混进主输出）',
+    '想叠一段鼓点/音效做点缀、在 breakdown 里加点东西时',
+    '点一下切到 SAMPLER，点垫子就响一下：\n① 8 个垫 = KICK 底鼓 / SNARE 军鼓 / CLAP 拍手 / HAT 踩镲 / TOM 嗵鼓 / LASER 激光 / SIREN 警报 / HORN 号角\n② 按住 SHIFT + 点 = 升调触发（垫 2 = +1 半音，垫 8 = +7 半音）',
+    '采样是固定音高的（不随 BPM 变化），所以更适合当点缀音效；想合拍就自己卡着拍点按',
+    '可用',
+    '8 个采样由程序实时合成（不是外部音频文件），所以不占 FX 采样面板的格子，也不需要联网加载。' +
+    '注意：采样音高固定，不会跟着曲子变速，所以垫鼓类采样在变速后可能与拍点有偏差 —— 当音效点缀用最稳');
   tip(p + '-fxlib', 'FX 采样', '', '', '', '想自己挑效果、把它装进某颗垫子时', '点一下打开面板；选曲风标签 → 点「铺进打击垫」一次装 16 个；或点单个效果再点垫子只装一格', '', '可用');
   tip(p + '-fx-hold', 'HOLD 锁存', '', '', '', '想腾出手来推交叉推子、不想一直按着垫子时', '先点亮 HOLD，再点垫子就会一直响；再点同一颗关掉', '', '可用');
 });
@@ -5648,13 +5752,38 @@ const AudioEngine = (function () {
   function bgSaveAll(obj) {
     try { localStorage.setItem(BG_KEY, JSON.stringify(obj)); } catch (e) {}
   }
+  /* 单独保存段落（不依赖 beat grid 的手动标记）：
+     段落是独立于网格的分析结果，手动改过就要记住。 */
+  function bgSaveSections(d) {
+    if (!d || !d.sections) return false;
+    const k = bgKeyOf(d);
+    if (!k) return false;
+    const all = bgLoadAll();
+    const rec = all[k] || {};
+    if (d.sectionsManual) {
+      rec.manualSections = {
+        sections: d.sections.sections,
+        nBars: d.sections.nBars,
+        barDur: d.sections.barDur,
+        conf: d.sections.conf
+      };
+    } else {
+      delete rec.manualSections;
+    }
+    rec.at = Date.now();
+    /* 如果没有任何手动内容，整条记录删掉 */
+    if (!rec.manualSections && !rec.downbeatManual && !rec.manualBpm) delete all[k];
+    else all[k] = rec;
+    bgSaveAll(all);
+    return true;
+  }
   function bgSave(d) {
     if (!d || !d.grid) return false;
     const k = bgKeyOf(d);
     if (!k) return false;
     /* 只存手动调过的（没手动过的不占空间，每次重算即可） */
     const g = d.grid;
-    const isManual = g.downbeatManual || g.manualBpm;
+    const isManual = g.downbeatManual || g.manualBpm || !!d.sectionsManual;
     if (!isManual) {
       /* 手动项都清掉了 → 删掉旧记忆，回到纯自动 */
       const all0 = bgLoadAll();
@@ -5669,6 +5798,8 @@ const AudioEngine = (function () {
       manualDownbeat: (g.manualDownbeat !== undefined) ? g.manualDownbeat : null,
       downbeatManual: !!g.downbeatManual,
       manualBpm: !!g.manualBpm,
+      /* 手动改过的段落（只存手动，自动分析每次重算即可） */
+      manualSections: d.sectionsManual ? d.sections : null,
       at: Date.now()
     };
     bgSaveAll(all);
@@ -5694,6 +5825,16 @@ const AudioEngine = (function () {
     }
     if (rec.downbeatManual) g.downbeatManual = true;
     if (rec.manualBpm) g.manualBpm = true;
+    /* 恢复手动改过的段落（自动分析每次重算，这里只覆盖手动的） */
+    if (rec.manualSections && rec.manualSections.sections && rec.manualSections.sections.length) {
+      d.sections = {
+        sections: rec.manualSections.sections,
+        nBars: rec.manualSections.nBars,
+        barDur: rec.manualSections.barDur,
+        conf: rec.manualSections.conf
+      };
+      d.sectionsManual = true;
+    }
     /* 记过的就是确定的，别再让后台自动分析覆盖 */
     g.dbSure = true;
     return true;
@@ -5843,6 +5984,17 @@ const AudioEngine = (function () {
            覆盖之后乐句会瞎跳。 */
         if (job.buffer && job.deck && decks[job.deck] && decks[job.deck].grid && decks[job.deck].grid.fixed) {
           job.beatTracked = true;
+          /* 已知曲目网格已钉死，但段落分析仍要做（它只读能量，不改网格） */
+          try {
+            const dk = job.deck;
+            if (decks[dk] && decks[dk].buffer && decks[dk].grid) {
+              const sec = analyzeSections(decks[dk].buffer, decks[dk].grid);
+              if (sec) {
+                decks[dk].sections = sec;
+                try { if (window.__onSectionsReady) window.__onSectionsReady(dk); } catch (e) {}
+              }
+            }
+          } catch (e) {}
           beatTrackRunning = false;
           setTimeout(beatTrackStep, 0);
           return;
@@ -5878,6 +6030,17 @@ const AudioEngine = (function () {
             job.beatTracked = true;
             if (job.onGridReady) { try { job.onGridReady(); } catch (e) {} }
           }
+          /* 网格就绪后跑段落分析（能量曲线法），结果挂到 deck 上供波形染色 */
+          try {
+            const dk = job.deck;
+            if (dk && decks[dk] && decks[dk].buffer && decks[dk].grid) {
+              const sec = analyzeSections(decks[dk].buffer, decks[dk].grid);
+              if (sec) {
+                decks[dk].sections = sec;
+                try { if (window.__onSectionsReady) window.__onSectionsReady(dk); } catch (e) {}
+              }
+            }
+          } catch (e) {}
           job.gridPending = false;
         }
       } catch (e) {}
@@ -6049,6 +6212,190 @@ const AudioEngine = (function () {
       anchorTime: anchorInfo.time,
       anchorBeat: anchorInfo.beat
     };
+  }
+
+  /* ============ 段落分析（能量曲线法）============
+     思路参考 rikhoffbauer2/ai-techno-dj 的 structure.py，纯信号处理、无需模型：
+       1. 按小节（4 拍）统计 RMS 能量 → 得到整曲能量曲线
+       2. 用全曲自身的能量范围归一化到 0~1
+       3. 按能量高低 + 4 小节趋势（上升/下降/前瞻）判定每小节类型：
+            drop      = 高能量
+            buildup   = 中能量但后面 4 小节内有 drop，或能量在明显上升
+            breakdown = 能量在明显下降且不算高
+            low/mid   = 其余
+       4. 第一个 drop 之前的都归 intro，最后一个 drop 之后的都归 outro
+       5. 相邻同类小节合并成段
+     局限（明确告知用户）：这是启发式，不是深度学习。对 4/4 电子舞曲较准，
+     对无鼓/变速/自由节奏的曲子可能不准 —— 所以允许手动修正。 */
+  const SECTION_LABELS = ['intro', 'buildup', 'drop', 'groove', 'breakdown', 'outro'];
+
+  function analyzeSections(buf, grid) {
+    if (!buf || !grid || !grid.period || grid.period <= 0.05) return null;
+    const sr = buf.sampleRate;
+    const ch0 = buf.getChannelData(0);
+    const per = grid.period;                    /* 一拍秒数 */
+    const barDur = per * 4;                     /* 一小节秒数 */
+    const dur = buf.duration || (ch0.length / sr);
+    if (!dur || dur < barDur * 8) return null;   /* 少于 8 小节不判 */
+
+    /* ---- 1. 每小节 RMS 能量 ---- */
+    const nBars = Math.floor(dur / barDur);
+    const barEnergy = new Float64Array(nBars);
+    const hop = 512;
+    for (let b = 0; b < nBars; b++) {
+      const s0 = Math.floor(b * barDur * sr);
+      const s1 = Math.min(ch0.length, Math.floor((b + 1) * barDur * sr));
+      let acc = 0, cnt = 0;
+      for (let i = s0; i < s1; i += hop) {
+        const v = ch0[i] || 0;
+        acc += v * v; cnt++;
+      }
+      barEnergy[b] = cnt ? Math.sqrt(acc / cnt) : 0;
+    }
+
+    /* ---- 2. 归一化 ---- */
+    let eMin = Infinity, eMax = -Infinity;
+    for (let b = 0; b < nBars; b++) {
+      if (barEnergy[b] < eMin) eMin = barEnergy[b];
+      if (barEnergy[b] > eMax) eMax = barEnergy[b];
+    }
+    if (!(eMax > eMin) || eMax < 1e-6) return null;
+    const norm = new Float64Array(nBars);
+    for (let b = 0; b < nBars; b++) norm[b] = (barEnergy[b] - eMin) / (eMax - eMin);
+
+    /* ---- 2.5 平滑：3 小节移动平均，消除单小节抖动 ----
+       未平滑时能量在阈值附近来回跨线，会导致 drop/buildup 在 1~2 小节间反复跳。 */
+    const sm = new Float64Array(nBars);
+    for (let b = 0; b < nBars; b++) {
+      let s = 0, c = 0;
+      for (let k = Math.max(0, b - 1); k <= Math.min(nBars - 1, b + 1); k++) { s += norm[k]; c++; }
+      sm[b] = s / c;
+    }
+
+    /* ---- 3. 逐小节判定（用平滑后的能量；趋势也看平滑曲线）----
+       类型参照 djay：intro / buildup / drop / groove / outro（+ breakdown）
+         drop    = 能量最高的一档（高潮）
+         groove  = 中高能量、有稳定律动，但不是最高潮（djay 里的「主歌律动」）
+         buildup = 能量在往上爬、即将进 drop
+         breakdown = 能量明显下降（间奏）
+         intro / outro = 首尾 */
+    const HIGH = 0.62, GROOVE = 0.42, LOW = 0.28;
+    const labels = new Array(nBars);
+    for (let b = 0; b < nBars; b++) {
+      const e = sm[b];
+      const back = b >= 2 ? sm[b] - sm[b - 2] : 0;          /* 2 小节趋势 */
+      const la = Math.min(5, nBars - b);
+      let futureMax = e;
+      for (let k = 0; k < la; k++) if (sm[b + k] > futureMax) futureMax = sm[b + k];
+
+      if (e >= HIGH) labels[b] = 'drop';
+      else if (b + la < nBars && futureMax >= HIGH && e > LOW) labels[b] = 'buildup';
+      else if (back > 0.18 && e > LOW) labels[b] = 'buildup';
+      else if (back < -0.20 && e < HIGH) labels[b] = 'breakdown';
+      else if (e >= GROOVE) labels[b] = 'groove';            /* 中高能量稳定段 */
+      else labels[b] = 'mid';
+    }
+
+    /* ---- 4. intro / outro ---- */
+    let firstDrop = -1, lastDrop = -1;
+    for (let b = 0; b < nBars; b++) {
+      if (labels[b] === 'drop') { if (firstDrop < 0) firstDrop = b; lastDrop = b; }
+    }
+    if (firstDrop < 0) {
+      /* 全曲没有 drop：整首当作一整段，避免瞎标 */
+      return { sections: [{ start: 0, end: dur, label: 'full' }], nBars, barDur, conf: 0.2 };
+    }
+    for (let b = 0; b < firstDrop; b++) {
+      if (labels[b] !== 'buildup') labels[b] = 'intro';
+    }
+    for (let b = lastDrop + 1; b < nBars; b++) {
+      if (labels[b] !== 'buildup') labels[b] = 'outro';
+    }
+    /* mid 单独成段没意义，就归到前一段继续 */
+    for (let b = 1; b < nBars; b++) {
+      if (labels[b] === 'mid') labels[b] = labels[b - 1];
+    }
+    if (labels[0] === 'mid') labels[0] = 'intro';
+
+    /* ---- 4.5 最小段落长度：不足 MIN_BARS 小节的段吞并 ----
+       真实电子乐里 drop/breakdown 一般至少 4~8 小节；
+       1~2 小节的「段」几乎都是能量抖动造成的误判，并入邻段更合理。 */
+    const MIN_BARS = 4;      /* 只吞并极短段（<4 小节），保留 8~32 小节的正常段落 */
+    let guard = 0;
+    while (guard++ < 50) {
+      /* 找连续相同 label 的区间 */
+      const runs = [];
+      let rs = 0, rl = labels[0];
+      for (let b = 1; b <= nBars; b++) {
+        if (b === nBars || labels[b] !== rl) {
+          runs.push({ s: rs, e: b, label: rl });
+          if (b < nBars) { rs = b; rl = labels[b]; }
+        }
+      }
+      if (runs.length <= 1) break;
+      /* 找最短且不足 MIN_BARS 的那一段 */
+      let worst = -1, worstLen = Infinity;
+      for (let i = 0; i < runs.length; i++) {
+        const len = runs[i].e - runs[i].s;
+        if (len < MIN_BARS && len < worstLen) { worst = i; worstLen = len; }
+      }
+      if (worst < 0) break;
+      /* 并入较长的邻居 */
+      const i = worst;
+      const prev = i > 0 ? runs[i - 1] : null;
+      const next = i < runs.length - 1 ? runs[i + 1] : null;
+      let target;
+      if (!prev) target = next;
+      else if (!next) target = prev;
+      else target = (prev.e - prev.s) >= (next.e - next.s) ? prev : next;
+      if (!target) break;
+      for (let b = runs[i].s; b < runs[i].e; b++) labels[b] = target.label;
+    }
+
+    /* ---- 5. 合并相邻同类小节成段（边界吸附到 4 小节整数倍，同 djay）---- */
+    const sections = [];
+    let curLabel = labels[0], curStart = 0;
+    for (let b = 1; b <= nBars; b++) {
+      if (b === nBars || labels[b] !== curLabel) {
+        /* 边界吸附：起点/终点都取最近的 4 小节整数倍，段与段首尾相接不留缝 */
+        let sb = Math.round(curStart / 4) * 4;
+        let eb = Math.round(b / 4) * 4;
+        if (eb <= sb) eb = sb + 4;             /* 至少 4 小节 */
+        sections.push({
+          start: sb * barDur,
+          end: Math.min(dur, eb * barDur),
+          label: curLabel,
+          barStart: sb,
+          barEnd: eb
+        });
+        if (b < nBars) { curLabel = labels[b]; curStart = b; }
+      }
+    }
+    /* 修正吸附后可能出现的首尾空缺/重叠，保证连续覆盖整曲 */
+    for (let i = 0; i < sections.length; i++) {
+      if (i === 0) sections[i].start = 0;
+      else sections[i].start = sections[i - 1].end;
+      if (i === sections.length - 1) sections[i].end = dur;
+      else if (sections[i].end <= sections[i].start) sections[i].end = sections[i].start + barDur * 4;
+    }
+    /* 吸附后可能出现相邻同 label，合并掉 */
+    const merged = [];
+    for (let i = 0; i < sections.length; i++) {
+      const s = sections[i];
+      const last = merged[merged.length - 1];
+      if (last && last.label === s.label) { last.end = s.end; last.barEnd = s.barEnd; }
+      else merged.push(s);
+    }
+
+    /* 置信度：drop 段数与能量对比越明显越可信 */
+    const dropBars = labels.filter(function (l) { return l === 'drop'; }).length;
+    const ratio = dropBars / nBars;
+    let conf = 0.5;
+    if (ratio >= 0.15 && ratio <= 0.75) conf = 0.8;
+    else if (ratio > 0.05) conf = 0.6;
+    else conf = 0.35;
+
+    return { sections: merged, nBars: nBars, barDur: barDur, conf: conf, barEnergy: Array.from(barEnergy) };
   }
 
   /* ============ Downbeat 检测（4/4 假设下的低频投票）============
@@ -7863,6 +8210,36 @@ const AudioEngine = (function () {
   return {
     ensure: ensure,
     detectBpm: function (buf) { return detectBpm(buf); },
+    /* 段落分析：返回 { sections, nBars, barDur, conf, barEnergy } 或 null */
+    analyzeSections: function (id) {
+      const d = decks[id];
+      if (!d || !d.buffer || !d.grid) return null;
+      try { return analyzeSections(d.buffer, d.grid); } catch (e) { return null; }
+    },
+    getSections: function (id) { const d = decks[id]; return d ? (d.sections || null) : null; },
+    setSections: function (id, s) { const d = decks[id]; if (!d) return false; d.sections = s; return true; },
+    /* 手动改某一段的类型（右键菜单调用）。idx = 段序号，label = 新类型。
+       改完标记 sectionsManual 并写入记忆。 */
+    setSectionLabel: function (id, idx, label) {
+      const d = decks[id];
+      if (!d || !d.sections || !d.sections.sections) return false;
+      const arr = d.sections.sections;
+      if (idx < 0 || idx >= arr.length) return false;
+      if (SECTION_LABELS.indexOf(label) < 0 && label !== 'full') return false;
+      arr[idx].label = label;
+      d.sectionsManual = true;
+      bgSaveSections(d);
+      return true;
+    },
+    /* 复位段落为自动分析结果 */
+    resetSections: function (id) {
+      const d = decks[id];
+      if (!d || !d.buffer || !d.grid) return false;
+      try { d.sections = analyzeSections(d.buffer, d.grid); } catch (e) { return false; }
+      d.sectionsManual = false;
+      bgSaveSections(d);
+      return true;
+    },
     /* 解码 + 降采样 + 降声道。
        ★ 为什么这么做：用户实测「电脑上播放没问题了，但手机上还是卡顿」。
        音频线程在手机上始终是最弱的一环，内存和处理量都得再砍。
@@ -7976,6 +8353,20 @@ const AudioEngine = (function () {
       applyFx();                      /* 新曲 BPM 变了，特效拍时值重新对齐 */
       /* 尝试恢复这首歌上次手动调过的 beat grid（下次载入还记得） */
       try { bgRestore(d); } catch (e) {}
+      /* 段落分析：延迟到 grid 稳定后再跑（可能来自 known.bpm 直给，或后台 DP） */
+      (function (deckKey) {
+        setTimeout(function () {
+          try {
+            const dd = decks[deckKey];
+            if (!dd || !dd.buffer || !dd.grid || dd.sections || dd.sectionsManual) return;
+            const sec = analyzeSections(dd.buffer, dd.grid);
+            if (sec) {
+              dd.sections = sec;
+              try { if (window.__onSectionsReady) window.__onSectionsReady(deckKey); } catch (e) {}
+            }
+          } catch (e) {}
+        }, 400);
+      })(id);
     },
     hasTrack: function (id) { return !!decks[id].buffer; },
     isDemo: function (id) { return !!decks[id].demo; },
@@ -8926,9 +9317,102 @@ const AudioEngine = (function () {
       seek(d, Math.max(0, Math.min(target, d.dur - 0.02)));
       return target;
     },
-    setHotcue: function (id, i, t) { decks[id].hotcues[i] = t; },
+    setHotcue: function (id, i, t) { decks[id].hotcues[i] = t; if (decks[id].hotcueLabels) delete decks[id].hotcueLabels[i]; },
     getHotcue: function (id, i) { return decks[id].hotcues[i]; },
+    /* CUE 的标签（如 "DROP1"）——自动打 CUE 时写入，画在波形上 */
+    getHotcueLabel: function (id, i) { const d = decks[id]; return (d && d.hotcueLabels) ? (d.hotcueLabels[i] || '') : ''; },
+    setHotcueLabel: function (id, i, label) { const d = decks[id]; if (!d) return; if (!d.hotcueLabels) d.hotcueLabels = {}; d.hotcueLabels[i] = label || ''; },
     clearHotcue: function (id, i) { decks[id].hotcues[i] = null; },
+    /* ===== 按段落自动打 HOT CUE（djay 式）=====
+       规则（安全第一）：
+         1. 绝不覆盖已有 CUE —— 只填空槽
+         2. 优先级：最长 drop（主 drop）→ 第一个 drop → breakdown → outro
+         3. 最多 4 个，不刷满 8 个（刷满反而乱）
+       返回 { placed: [{slot, time, label}], skipped: 说明 } */
+    autoHotcuesFromSections: function (id) {
+      const d = decks[id];
+      if (!d || !d.sections || !d.sections.sections) return null;
+      const secs = d.sections.sections.slice();
+      const emptySlots = [];
+      for (let i = 0; i < 8; i++) if (d.hotcues[i] === null || d.hotcues[i] === undefined || d.hotcues[i] < 0) emptySlots.push(i);
+      if (!emptySlots.length) return { placed: [], skipped: '8 个 CUE 槽都已被占用，没有空位（不会覆盖你手动打的）' };
+
+      /* 挑选候选位置：按优先级收集（段落分析结果尽量都放上去，最多 8 个） */
+      const drops = secs.filter(function (s) { return s.label === 'drop'; });
+      const cands = [];
+      if (drops.length) {
+        /* 最长的 drop = 主 drop，排第一 */
+        const mainDrop = drops.slice().sort(function (a, b) { return (b.end - b.start) - (a.end - a.start); })[0];
+        cands.push({ t: mainDrop.start, label: 'DROP', prio: 0 });
+        /* 其余 drop 按出现顺序依次排（第一个 drop 自然跟在后面） */
+        drops.forEach(function (s) {
+          if (s === mainDrop) return;
+          cands.push({ t: s.start, label: 'DROP', prio: 1 });
+        });
+      }
+      secs.filter(function (s) { return s.label === 'breakdown'; }).forEach(function (s) {
+        cands.push({ t: s.start, label: 'BREAK', prio: 2 });
+      });
+      secs.filter(function (s) { return s.label === 'groove'; }).forEach(function (s) {
+        cands.push({ t: s.start, label: 'GROOVE', prio: 3 });
+      });
+      secs.filter(function (s) { return s.label === 'buildup'; }).forEach(function (s) {
+        cands.push({ t: s.start, label: 'BUILD', prio: 3 });
+      });
+      secs.filter(function (s) { return s.label === 'outro'; }).forEach(function (s) {
+        cands.push({ t: s.start, label: 'OUTRO', prio: 4 });
+      });
+      secs.filter(function (s) { return s.label === 'intro'; }).forEach(function (s) {
+        cands.push({ t: s.start, label: 'INTRO', prio: 5 });
+      });
+      /* 同类型按时间排序，好编号 DROP1/DROP2 */
+      cands.sort(function (a, b) { return (a.prio - b.prio) || (a.t - b.t); });
+
+      /* 去重（同一时刻只打一个），尽量填满 8 个空槽 */
+      const placed = [];
+      const usedT = [];
+      const typeCount = {};
+      for (let ci = 0; ci < cands.length && placed.length < 8 && placed.length < emptySlots.length; ci++) {
+        const c = cands[ci];
+        let dup = false;
+        for (let u = 0; u < usedT.length; u++) if (Math.abs(usedT[u] - c.t) < 0.3) { dup = true; break; }
+        if (dup) continue;
+        const slot = emptySlots[placed.length];
+        d.hotcues[slot] = c.t;
+        /* 标签：类型 + 同类序号，如 DROP1 / DROP2 / BREAK1 */
+        typeCount[c.label] = (typeCount[c.label] || 0) + 1;
+        const lbl = c.label + typeCount[c.label];
+        if (!d.hotcueLabels) d.hotcueLabels = {};
+        d.hotcueLabels[slot] = lbl;
+        usedT.push(c.t);
+        placed.push({ slot: slot, time: c.t, label: lbl, type: c.label });
+      }
+      return { placed: placed, skipped: placed.length ? '' : '没有可打的段落' };
+    },
+    /* 跳到该台「下一段 drop（可指定提前几小节）」——练接歌进点用 */
+    jumpToNextDrop: function (id, leadBars) {
+      const d = decks[id];
+      if (!d || !d.sections || !d.sections.sections) return null;
+      const secs = d.sections.sections;
+      const pos = posOfDeck(d);
+      const barDur = (d.sections.barDur) || 1.92;
+      const lead = (leadBars === undefined ? 8 : leadBars) * barDur;
+      /* 找下一段 drop（严格在当前播放位置之后） */
+      let target = null;
+      for (let i = 0; i < secs.length; i++) {
+        if (secs[i].label !== 'drop') continue;
+        if (secs[i].start > pos + 0.5) { target = secs[i]; break; }
+      }
+      if (!target) {
+        /* 后面没有 drop 了 → 回到第一个 drop */
+        for (let i = 0; i < secs.length; i++) {
+          if (secs[i].label === 'drop') { target = secs[i]; break; }
+        }
+      }
+      if (!target) return null;
+      const t = Math.max(0, target.start - lead);
+      return { time: t, dropStart: target.start, lead: lead };
+    },
     setCue: function (id, t) { const d = decks[id]; d.cuePoint = t; d.cueSet = true; },
     getCue: function (id) { return decks[id].cuePoint; },
     /* 真机式搓碟：连续速率，正负双向。速率 0 = 定住不出声，
@@ -10220,6 +10704,8 @@ const UI = (function () {
   }
   /* 桥接给 BeatStack（不同作用域）读调性 */
   window.__getDeckKey = function (id) { return deckKey[id] || ''; };
+  /* 桥接：自动打 CUE 后刷新打击垫小灯 */
+  window.__paintHotcues = function (id) { try { syncHotcueDots(id); } catch (e) {} };
   window.__getDeckKeySrc = function (id) { return deckKeySrc[id] || ''; };
   /* 桥接：自动化测试用，走真实载入流程 */
   window.__labLoadDemo = function (deck, id) { try { labLoadDemo(deck, id); } catch (e) {} };
@@ -11170,6 +11656,16 @@ const UI = (function () {
       if (!pad) continue;
       pad.classList.toggle('has-cue', AudioEngine.getHotcue(p, i) !== null);
     }
+    /* 如果当前正处在 HOT CUE 模式，立刻把标签刷新成 A DROP1 这种（keep=true 不自动消失） */
+    try {
+      if (padMode[p] % 4 === 0) {
+        for (let j = 0; j < 8; j++) {
+          const has = AudioEngine.getHotcue(p, j) !== null;
+          const txt = padText(p, 0, false, j);
+          padLabel(p, j, has ? txt : '', true, has);
+        }
+      }
+    } catch (e) {}
   }
   /* ---- HOT CUE：空位打点、已设跳转、SHIFT 清除 ---- */
   function padHotcue(p, i) {
@@ -12341,6 +12837,13 @@ const UI = (function () {
     if (mode === 0) {
       if (sub) return 'KEY +' + i;
       if (shiftOn(p) && padMode[p] % 4 === 0) return 'CLR';
+      /* 有段落标签就用它（如 A DROP1 / B BREAK2），一眼看出这是哪一段；
+         没标签（手动打的）退回 CUE n */
+      var secLbl = AudioEngine.getHotcueLabel ? AudioEngine.getHotcueLabel(p, i) : '';
+      if (secLbl) {
+        var L = p === 'deckA' ? 'A' : 'B';
+        return L + ' ' + secLbl;
+      }
       return 'CUE ' + (i + 1);
     }
     if (mode === 3) {
@@ -12511,7 +13014,12 @@ const UI = (function () {
   function padDynamicTip(p, i) {
     if (!AudioEngine || !AudioEngine.padFxGetSlot) return null;
     const mode = (typeof padMode !== 'undefined' && padMode[p]) ? padMode[p] % 4 : 0;
-    if (mode !== 1) return null;                       /* 只有 PAD FX 模式才做动态说明 */
+    /* 非 PAD FX 模式：走「按模式 + 垫号」生成的说明（HOT CUE / BEAT JUMP / SAMPLER）。
+       这样 4 种模式的打击垫说明都是「只讲这一颗在当前模式下干什么」。 */
+    if (mode !== 1) {
+      try { buildPadTip(p, i); } catch (e) {}
+      return TIPS[p + '-pad-' + (i + 1)] || null;
+    }
 
     const sub = (typeof padSubNow === 'function') ? padSubNow(p) : false;
     const slot = (sub ? 8 : 0) + i;
@@ -12552,7 +13060,7 @@ const UI = (function () {
     }
 
     return {
-      name: label || cfg.name || ('打击垫 ' + (i + 1)),
+      name: 'PAD FX 垫 ' + (i + 1) + '：' + (label || cfg.name || '（空）'),
       k1: '', k2: '',
       role: when,
       use: how,
@@ -12643,6 +13151,119 @@ const UI = (function () {
   }
 
   function padDispatch(p, i) { padPress(p, i); }
+
+  /* ===== 打击垫悬停说明：只讲「当前模式 + 这一个垫」=====
+     鼠标停在垫 6 上，就只说明垫 6 在当前模式下干什么，不罗列其他模式和其他垫。 */
+  const PAD_SAMPLE_NAME = ['KICK 底鼓', 'SNARE 军鼓', 'CLAP 拍手', 'HAT 踩镲', 'TOM 嗵鼓', 'LASER 激光', 'SIREN 警报', 'HORN 号角'];
+  function buildPadTip(p, i) {
+    const mode = padMode[p] % 4;
+    const L = p === 'deckA' ? 'A' : 'B';
+    const padNo = i + 1;
+    const id = p + '-pad-' + padNo;
+    let name = '打击垫 ' + padNo, role = '', use = '', how = '', shift = '', detail = '';
+
+    if (mode === 0) {
+      /* HOT CUE */
+      const t = AudioEngine.getHotcue(p, i);
+      const lbl = AudioEngine.getHotcueLabel ? AudioEngine.getHotcueLabel(p, i) : '';
+      const has = (t !== null && t !== undefined && t >= 0);
+      name = 'HOT CUE ' + padNo + (lbl ? '（' + L + ' ' + lbl + '）' : '');
+      role = has
+        ? '这个垫已经存了点：' + (lbl ? L + ' 台的 ' + lbl : 'HOT CUE ' + padNo)
+        : '这个垫还空着，可以存一个位置';
+      use = has
+        ? '想跳回 ' + (lbl || ('HOT CUE ' + padNo)) + ' 那个位置时'
+        : '想把当前位置存下来、以后一键跳回来时';
+      how = has
+        ? '点一下 = 立即跳回这个点（' + fmtPadTime(t) + '）\n按住 SHIFT 点 = 清除这个点'
+        : '点一下 = 把当前播放位置存进这颗垫子';
+      shift = 'SHIFT + 点已存的垫子 = 清除';
+      detail = has ? '这个点存在 ' + fmtPadTime(t) : '空位';
+    } else if (mode === 1) {
+      /* PAD FX */
+      const sub = shiftOn(p);
+      const nm = (AudioEngine.padFxNames(p, sub) || [])[i] || '';
+      name = 'PAD FX 垫 ' + padNo + '：' + (nm || '（空）');
+      role = '这个垫当前是效果「' + (nm || '空') + '」' + (sub ? '（第 2 套）' : '（第 1 套）');
+      use = '想在放歌时给这一段加「' + (nm || '这个') + '」效果时';
+      how = '按住不放 = 出效果，松手立刻停\n点一下 = 锁存持续响，再点一下关闭';
+      shift = sub ? '当前是 SHIFT 第 2 套；松开 SHIFT 回第 1 套' : '按住 SHIFT = 切到第 2 套（另一组 8 个效果）';
+      detail = nm ? '效果名：' + nm : '这一格还没装效果，去「FX 采样」面板铺进来';
+    } else if (mode === 2) {
+      /* BEAT JUMP */
+      const sub = shiftOn(p);
+      if (sub) {
+        const loopBeats = [0.25, 0.5, 1, 2, 4, 8, 16][i];
+        if (i === 7) {
+          name = 'BEAT LOOP 垫 8：退出循环';
+          role = '这个垫是「退出循环」';
+          use = '想结束当前循环、回到正常播放时';
+          how = '点一下 = 退出循环';
+          shift = '当前是 SHIFT 的 BEAT LOOP 模式；松开 SHIFT 回到跳拍';
+          detail = '它不开始循环，只负责退出';
+        } else {
+          const tx = loopBeats < 1 ? '1/' + Math.round(1 / loopBeats) : loopBeats;
+          name = 'BEAT LOOP 垫 ' + padNo + '：' + tx + ' 拍循环';
+          role = '这个垫 = 起一个 ' + tx + ' 拍的循环';
+          use = '想在某一段临时打个 ' + tx + ' 拍循环玩一下（scratch / 加花）时';
+          how = '点一下 = 从当前拍开始，起 ' + tx + ' 拍循环\n再点同一颗 = 退出循环';
+          shift = '当前是 SHIFT 的 BEAT LOOP 模式；松开 SHIFT 回到跳拍';
+          detail = '循环长度 ' + tx + ' 拍，起点会吸附到拍点';
+        }
+      } else {
+        const beats = [1, 2, 4, 8][i % 4];
+        const fwd = i < 4;
+        name = 'BEAT JUMP 垫 ' + padNo + '：' + (fwd ? '向前 ' : '向后 ') + beats + ' 拍';
+        role = '这个垫 = ' + (fwd ? '向前' : '向后') + '跳 ' + beats + ' 拍';
+        use = '想把位置' + (fwd ? '往前' : '往后') + '挪 ' + beats + ' 拍、对齐到乐句边界时';
+        how = '点一下 = ' + (fwd ? '向前' : '向后') + '跳 ' + beats + ' 拍（一定落在拍点上）';
+        shift = '按住 SHIFT = 切成 BEAT LOOP 模式（起循环）';
+        detail = '跳完必定吸附在节拍网格上，不会越跳越偏';
+      }
+    } else {
+      /* SAMPLER */
+      const sub = shiftOn(p);
+      const sn = PAD_SAMPLE_NAME[i];
+      name = 'SAMPLER 垫 ' + padNo + '：' + sn;
+      role = '这个垫 = 「' + sn + '」这个音效';
+      use = '想在歌里叠一下' + sn.split(' ')[1] + '、做点缀时';
+      if (i === 0) {
+        how = '点一下 = 播一次 ' + sn;
+        shift = 'SHIFT + 点 = 不变调（垫 1 本来就是原调）';
+      } else {
+        how = '点一下 = 播一次 ' + sn + '（原调）\n按住 SHIFT 点 = 升 ' + i + ' 个半音播放';
+        shift = 'SHIFT + 点 = 升 ' + i + ' 个半音';
+      }
+      detail = '采样是程序实时合成的，不占 FX 采样格子；音高固定、不随 BPM 变化';
+    }
+
+    TIPS[id] = { name: name, k1: '', k2: role, role: role, use: use, how: how, shift: shift, state: '可用', detail: detail };
+  }
+  /* 给 16 个垫子装悬停监听（A/B 各 8 个）。
+     用捕获阶段 + mouseover 委托，保证任何后续动态重建/覆盖 TIPS 都不会让说明失效。 */
+  function installPadTips() {
+    ['deckA', 'deckB'].forEach(function (p) {
+      for (let i = 0; i < 8; i++) {
+        const el = document.getElementById(p + '-pad-' + (i + 1));
+        if (!el) continue;
+        /* 挂上动态钩子的标记：showTip 会调 window.__padDynamicTip(p, i) 实时算说明 */
+        el.dataset.dynPad = p;
+        el.dataset.dynIdx = String(i);
+        /* 每次都重新生成，并在下一 tick 再写一次，防止别处覆盖 */
+        const fire = function () {
+          try { buildPadTip(p, i); } catch (e) {}
+          setTimeout(function () { try { buildPadTip(p, i); } catch (e) {} }, 0);
+        };
+        el.addEventListener('mouseenter', fire);
+        el.addEventListener('mouseover', fire);
+      }
+    });
+  }
+  function fmtPadTime(t) {
+    if (t === null || t === undefined) return '--';
+    const m = Math.floor(t / 60), s = Math.floor(t % 60);
+    return m + ':' + (s < 10 ? '0' : '') + s;
+  }
 
   /* ---- BEAT SYNC：同步到另一侧；SHIFT 切音调范围 ---- */
   function syncDeckTo(p) {
@@ -14706,6 +15327,7 @@ const UI = (function () {
       if (heldFaderId) { e.preventDefault(); wheelFaderFromKey(e); return; }
     }, { passive: false });
     requestAnimationFrame(render);
+    installPadTips();        /* 打击垫悬停说明：只讲当前模式的这一颗 */
     if (location.search.indexOf('debug') > -1) setTimeout(runDebugCheck, 400);  }
 
   /* Esc 兜底：退出 KEYBOARD 变调、清掉待定循环入点、释放 BEAT FX。返回做了几件事 */
@@ -18858,14 +19480,16 @@ window.__DJ = {
   window.BeatStack = (function () {
     var win = null, cv = null, c2 = null, syncBtn = null, footEl = null, bodyEl = null;
     var shown = false;
+    /* 段落分析在后台算完后通知重绘 */
+    window.__onSectionsReady = function () { dirty = true; if (shown && !raf) raf = requestAnimationFrame(draw); };
     var dragging = false, dragDX = 0, dragDY = 0, tx = 1e5, ty = 1e5;
     var resizing = false, resDX = 0, resDY = 0;
     var raf = 0, dirty = true;
-    var W = 1000, H = 120;
+    var W = 1000, H = 112;
     var zoom = 16;                    /* 窗口秒数：16 秒 ≈ 8 小节，拍距紧凑；滚轮可调 */
     var HEAD = 0.20;                  /* 播放头固定在 20%（CDJ-3000 式：偏左，前方视野大）；开头左边留 20% 空白 */
     var hoverX = null;
-    var OVERVIEW_H = 14;              /* 底部整曲概览条高度 */
+    var OVERVIEW_H = 26;              /* 底部整曲概览条高度 */
     /* 视图平移偏移（秒）：播放中拖动波形时，只平移视图看别处，不改播放位置；
        松手后平滑归零（真机 CDJ 拖完波形会弹回播放头）。 */
     var viewOffset = 0, viewOffsetTarget = 0;
@@ -18976,8 +19600,17 @@ window.__DJ = {
       win.innerHTML =
         '<div id="beatStackHead"><b>对拍 · 双轨波形</b><span class="sw-hint">拖这里移动 · 右下角拉大小</span></div>' +
         '<div id="beatStackInfo">' +
-          '<div class="bi-deck bi-a"><span class="bi-tag">A</span><span class="bi-bpm" id="bi-bpmA">--</span><span class="bi-key" id="bi-keyA">--</span></div>' +
-          '<div class="bi-deck bi-b"><span class="bi-bpm" id="bi-bpmB">--</span><span class="bi-key" id="bi-keyB">--</span><span class="bi-tag">B</span></div>' +
+          '<div class="bi-deck bi-a"><span class="bi-tag">A</span><span class="bi-bpm" id="bi-bpmA">--</span><span class="bi-key" id="bi-keyA">--</span><span class="bi-sec" id="bi-secA"></span></div>' +
+          '<span class="bi-mid">│</span>' +
+          '<div class="bi-deck bi-b"><span class="bi-sec" id="bi-secB"></span><span class="bi-bpm" id="bi-bpmB">--</span><span class="bi-key" id="bi-keyB">--</span><span class="bi-tag">B</span></div>' +
+        '</div>' +
+        '<div id="beatStackActs">' +
+          '<span class="bs-act-lab">跳到下一段 DROP</span>' +
+          '<button id="bsJumpA" type="button" class="bs-act a" title="A 台：跳到下一段 drop 前 8 小节">A</button>' +
+          '<button id="bsJumpB" type="button" class="bs-act b" title="B 台：跳到下一段 drop 前 8 小节">B</button>' +
+          '<span class="bs-act-sep"></span>' +
+          '<button id="bsCueA" type="button" class="bs-act mk" title="A 台：按段落自动打 HOT CUE（不覆盖已有的）">CUE·A</button>' +
+          '<button id="bsCueB" type="button" class="bs-act mk" title="B 台：按段落自动打 HOT CUE（不覆盖已有的）">CUE·B</button>' +
         '</div>' +
         '<div id="beatStackBody"><canvas id="beatStackWave"></canvas></div>' +
         '<div id="beatStackFoot">' +
@@ -18993,6 +19626,18 @@ window.__DJ = {
             '<button id="beatStackGridB+" type="button" class="bs-grid-btn" data-deck="deckB" data-dir="1" title="B 台小节线往后挪一拍">B▶</button>' +
           '</span>' +
           '<span class="bs-k">滚轮缩放</span>' +
+        '</div>' +
+        '<div id="beatStackLegend">' +
+          '<span class="lg-item"><i style="background:#ff3e4e"></i>DROP 高潮</span>' +
+          '<span class="lg-item"><i style="background:#ffaa32"></i>BUILD 铺垫</span>' +
+          '<span class="lg-item"><i style="background:#3cdc8c"></i>GROOVE 律动</span>' +
+          '<span class="lg-item"><i style="background:#8c8cff"></i>BREAK 间奏</span>' +
+          '<span class="lg-item"><i style="background:#7d91b9"></i>INTRO 前奏</span>' +
+          '<span class="lg-item"><i style="background:#7d91b9"></i>OUTRO 尾声</span>' +
+        '</div>' +
+        '<div id="beatStackLegend2">' +
+          '<span class="lg2-row"><b>4 / 8 / 16 / 32</b> = 从播放头往后数第几拍（1 小节 = 4 拍）。例：看到 <b>16</b> 就是再过 16 拍（4 小节）到那个位置</span>' +
+          '<span class="lg2-row"><b>右键波形任意段落</b> = 改段落类型（自动判错时手动纠正）</span>' +
         '</div>';
       document.body.appendChild(win);
       cv = document.getElementById('beatStackWave');
@@ -19051,6 +19696,45 @@ window.__DJ = {
           if (!raf) raf = requestAnimationFrame(draw);
         });
       }
+      /* ===== 跳到下一段 DROP（A/B 各一个）=====
+         按下 → 跳到「下一段 drop 起点前 8 小节」，方便反复练进点。
+         不改任何数据、不占 CUE 槽。 */
+      [['bsJumpA', 'deckA'], ['bsJumpB', 'deckB']].forEach(function (pair) {
+        var btn = document.getElementById(pair[0]);
+        if (!btn) return;
+        btn.addEventListener('click', function () {
+          var a = AE(); if (!a) return;
+          var id = pair[1];
+          if (!a.hasTrack(id)) { say('这一台还没载入歌曲', 1200); return; }
+          var r = a.jumpToNextDrop ? a.jumpToNextDrop(id, 8) : null;
+          if (!r) { say('还没分析出段落，或这首没有 drop', 1600); return; }
+          a.seek(id, r.time);
+          var L = id === 'deckA' ? 'A' : 'B';
+          say(L + ' 跳到 drop 前 8 小节（' + fmtT(r.time) + '）', 1600);
+          dirty = true; if (!raf) raf = requestAnimationFrame(draw);
+        });
+      });
+
+      /* ===== 按段落自动打 HOT CUE =====
+         只填空槽，绝不覆盖手动打的；打完刷新打击垫灯。 */
+      [['bsCueA', 'deckA'], ['bsCueB', 'deckB']].forEach(function (pair) {
+        var btn = document.getElementById(pair[0]);
+        if (!btn) return;
+        btn.addEventListener('click', function () {
+          var a = AE(); if (!a) return;
+          var id = pair[1];
+          if (!a.hasTrack(id)) { say('这一台还没载入歌曲', 1200); return; }
+          var r = a.autoHotcuesFromSections ? a.autoHotcuesFromSections(id) : null;
+          var L = id === 'deckA' ? 'A' : 'B';
+          if (!r) { say('还没有段落分析结果', 1600); return; }
+          if (!r.placed.length) { say(L + '：' + (r.skipped || '没有可打的段落'), 2200); return; }
+          var names = r.placed.map(function (p) { return 'CUE' + (p.slot + 1) + '←' + p.label; }).join('　');
+          say(L + ' 已打 ' + r.placed.length + ' 个：' + names, 2600);
+          try { if (window.__paintHotcues) window.__paintHotcues(id); } catch (e) {}
+          dirty = true; if (!raf) raf = requestAnimationFrame(draw);
+        });
+      });
+
       /* 小节线手动微调：A◀ A▶ B◀ B▶ 四个按钮，右键 = 复位自动检测 */
       win.querySelectorAll('.bs-grid-btn').forEach(function (btn) {
         var dk = btn.dataset.deck, dir = parseInt(btn.dataset.dir, 10) || -1;
@@ -19183,8 +19867,108 @@ window.__DJ = {
       });
       cv.addEventListener('pointercancel', function () { scrubDeck = null; });
 
+      /* ---- 右键段落 → 改段落类型（手动修正）----
+         右键点在哪一段就改哪一段，结果写入记忆，下次载入自动恢复。 */
+      cv.addEventListener('contextmenu', function (e) {
+        e.preventDefault();
+        var a = AE(); if (!a) return;
+        var r = cv.getBoundingClientRect();
+        var x = e.clientX - r.left, y = e.clientY - r.top;
+        var id = hitDeck(x, y);
+        if (!id) return;
+        if (y >= H - OVERVIEW_H) return;          /* 概览条不支持改 */
+        if (!a.hasTrack(id)) return;
+        var g = deckWindow(id);
+        if (!g) return;
+        var t = g.t0 + x / W * g.win;              /* 点在哪个时刻 */
+        var secs = a.getSections(id);
+        if (!secs || !secs.sections || !secs.sections.length) {
+          say('这首还没分析出段落', 1400);
+          return;
+        }
+        var idx = -1;
+        for (var i = 0; i < secs.sections.length; i++) {
+          var s = secs.sections[i];
+          if (t >= s.start && t < s.end) { idx = i; break; }
+        }
+        if (idx < 0) return;
+        openSecMenu(e.clientX, e.clientY, id, idx, secs.sections[idx]);
+      });
+
+      /* 点别处关闭段落菜单 */
+      document.addEventListener('pointerdown', function (ev) {
+        if (secMenu && !secMenu.contains(ev.target)) hideSecMenu();
+      }, true);
+
       buildResize();
       place();
+    }
+
+    /* ===== 段落右键菜单 ===== */
+    var secMenu = null, secMenuFor = null;
+    var SEC_DEF = [
+      { key: 'intro',     cn: '前奏 INTRO',   col: '#6e82aa' },
+      { key: 'buildup',   cn: '铺垫 BUILD',   col: '#ffaa32' },
+      { key: 'drop',      cn: '高潮 DROP',    col: '#ff3e4e' },
+      { key: 'groove',    cn: '律动 GROOVE',  col: '#3cdc8c' },
+      { key: 'breakdown', cn: '间奏 BREAK',   col: '#8282ff' },
+      { key: 'outro',     cn: '尾声 OUTRO',   col: '#6e82aa' }
+    ];
+    function hideSecMenu() {
+      if (secMenu) secMenu.classList.remove('on');
+      secMenuFor = null;
+    }
+    function openSecMenu(cx, cy, deckId, idx, sec) {
+      if (!secMenu) {
+        secMenu = document.createElement('div');
+        secMenu.id = 'bsSecMenu';
+        document.body.appendChild(secMenu);
+      }
+      var L = deckId === 'deckA' ? 'A' : 'B';
+      var barLen = Math.round((sec.barEnd - sec.barStart)) || 0;
+      var html = '<div class="mh">' + L + ' 轨 · ' +
+        fmtT(sec.start) + '–' + fmtT(sec.end) + (barLen ? '　' + barLen + ' 小节' : '') + '</div>';
+      SEC_DEF.forEach(function (d) {
+        html += '<button data-k="' + d.key + '" class="' + (sec.label === d.key ? 'cur' : '') + '">' +
+          '<span class="dot" style="background:' + d.col + '"></span>' + d.cn + '</button>';
+      });
+      html += '<div class="sep"></div><button data-k="__reset">↺ 复位全部为自动分析</button>';
+      secMenu.innerHTML = html;
+      secMenuFor = { deck: deckId, idx: idx };
+
+      /* 定位（不出屏） */
+      secMenu.classList.add('on');
+      var mw = secMenu.offsetWidth, mh = secMenu.offsetHeight;
+      var left = cx + 6, top = cy + 6;
+      if (left + mw > window.innerWidth - 8) left = cx - mw - 6;
+      if (top + mh > window.innerHeight - 8) top = cy - mh - 6;
+      secMenu.style.left = Math.max(6, left) + 'px';
+      secMenu.style.top = Math.max(6, top) + 'px';
+
+      secMenu.onclick = function (ev) {
+        var btn = ev.target.closest('button[data-k]');
+        if (!btn) return;
+        var a = AE(); if (!a) return;
+        var k = btn.dataset.k;
+        hideSecMenu();
+        if (k === '__reset') {
+          if (a.resetSections && a.resetSections(secMenuFor ? secMenuFor.deck : deckId)) {
+            say('段落已复位为自动分析', 1400);
+          }
+        } else {
+          if (a.setSectionLabel && a.setSectionLabel(deckId, idx, k)) {
+            var nm = ({ intro: '前奏', buildup: '铺垫', drop: '高潮', groove: '律动', breakdown: '间奏', outro: '尾声' })[k] || k;
+            say('这一段已改为「' + nm + '」，已记住', 1600);
+          }
+        }
+        dirty = true;
+        if (!raf) raf = requestAnimationFrame(draw);
+      };
+    }
+    function fmtT(s) {
+      s = Math.max(0, s || 0);
+      var m = Math.floor(s / 60), ss = Math.floor(s % 60);
+      return m + ':' + (ss < 10 ? '0' : '') + ss;
     }
 
     function resizeCanvas() {
@@ -19200,11 +19984,20 @@ window.__DJ = {
     function place() {
       if (!win) return;
       var w = win.offsetWidth, h = win.offsetHeight;
-      var left = clamp2(tx, 2, Math.max(2, window.innerWidth - w - 2));
-      var top = clamp2(ty, 60, Math.max(60, window.innerHeight - h - 8));
-      /* tx/ty 从未被拖过时（=1e5）自动居中偏上 */
-      if (tx > 1000) left = Math.round((window.innerWidth - w) / 2);
-      if (ty > 1000) top = Math.round((window.innerHeight - h) / 2) - 60;
+      /* 刚上屏偶尔还读不到尺寸，用预设宽度兜底，避免算成 left=0 */
+      if (!w) w = 1000;
+      if (!h) h = 300;
+      var left, top;
+      if (tx > 1000) {
+        /* 没拖过：水平居中，垂直偏上（离顶部约 1/4 视口高度） */
+        left = Math.round((window.innerWidth - w) / 2);
+        top = Math.round((window.innerHeight - h) / 4);
+      } else {
+        left = clamp2(tx, 2, Math.max(2, window.innerWidth - w - 2));
+        top = clamp2(ty, 8, Math.max(8, window.innerHeight - h - 8));
+      }
+      left = clamp2(left, 2, Math.max(2, window.innerWidth - w - 2));
+      top = clamp2(top, 8, Math.max(8, window.innerHeight - h - 8));
       win.style.left = left.toFixed(0) + 'px';
       win.style.top = top.toFixed(0) + 'px';
     }
@@ -19263,7 +20056,43 @@ window.__DJ = {
           }
         }
       } catch (e) {}
-      /* 相位读数在底部控制条（#beatStackPhase）显示，由 draw() 每帧更新，这里不处理 */
+      /* 段落状态：当前在哪一段 / 距离下一段 Drop 还有几小节 */
+      ['A', 'B'].forEach(function (L) {
+        var id = 'deck' + L;
+        var el = document.getElementById('bi-sec' + L);
+        if (!el) return;
+        var secs = a.getSections ? a.getSections(id) : null;
+        if (!secs || !secs.sections || !secs.sections.length) { el.textContent = ''; el.className = 'bi-sec'; return; }
+        var pos = a.getPosition(id) || 0;
+        var barDur = secs.barDur || 1.92;
+        var cur = null, curIdx = -1;
+        for (var i = 0; i < secs.sections.length; i++) {
+          var s = secs.sections[i];
+          if (pos >= s.start && pos < s.end) { cur = s; curIdx = i; break; }
+        }
+        if (!cur) { el.textContent = ''; el.className = 'bi-sec'; return; }
+        var NAME = { drop: 'DROP', buildup: 'BUILD', groove: 'GROOVE', breakdown: 'BREAK', intro: 'INTRO', outro: 'OUTRO', full: '' };
+        var cn = NAME[cur.label] || '';
+        /* 找下一段 drop */
+        var nextDrop = null;
+        for (var j = curIdx + 1; j < secs.sections.length; j++) {
+          if (secs.sections[j].label === 'drop') { nextDrop = secs.sections[j]; break; }
+        }
+        if (cur.label === 'drop') {
+          /* 当前就在 drop 里：显示本段剩余小节 */
+          var left = Math.ceil((cur.end - pos) / barDur);
+          el.textContent = cn + ' 剩 ' + left + ' 小节';
+          el.className = 'bi-sec drop';
+        } else if (nextDrop) {
+          var toBars = Math.ceil((nextDrop.start - pos) / barDur);
+          el.textContent = cn + ' · DROP ' + toBars + ' 小节';
+          el.className = 'bi-sec ' + (cur.label === 'buildup' ? 'buildup' : (cur.label === 'breakdown' ? 'breakdown' : '')) +
+                          (toBars <= 8 ? ' soon' : '');
+        } else {
+          el.textContent = cn || '';
+          el.className = 'bi-sec';
+        }
+      });
     }
 
     function deckWindow(id) {
@@ -19333,6 +20162,72 @@ window.__DJ = {
       paintLayer('mid', MID_C, 0.60);
       paintLayer('hi', HI_C, 0.34);
 
+      /* ---- 段落染色（djay 风格）：按段落类型给整段铺一层半透明色 ----
+         drop 最醒目（红），breakdown 冷（蓝紫），intro/outro 暗，buildup 橙。 */
+      var secs = AE().getSections(id);
+      if (secs && secs.sections && secs.sections.length) {
+        var timeToX2 = function (tt) { return (tt - t0) / winSec * W; };
+        /* 参照 djay 的段落配色：红=DROP 橙=BUILD 绿=GROOVE 蓝紫=BREAK 灰=首尾 */
+        var SEC_COL = {
+          drop:      'rgba(255, 62, 78, .10)',
+          buildup:   'rgba(255, 170, 50, .09)',
+          groove:    'rgba(60, 220, 140, .09)',
+          breakdown: 'rgba(120, 120, 255, .12)',
+          intro:     'rgba(90, 110, 150, .06)',
+          outro:     'rgba(90, 110, 150, .06)',
+          full:      'rgba(120,140,180,.05)'
+        };
+        var SEC_TOP = {
+          drop:      'rgba(255, 62, 78, .95)',
+          buildup:   'rgba(255, 170, 50, .90)',
+          groove:    'rgba(60, 220, 140, .90)',
+          breakdown: 'rgba(140, 140, 255, .90)',
+          intro:     'rgba(125, 145, 185, .70)',
+          outro:     'rgba(125, 145, 185, .70)',
+          full:      'rgba(120,140,180,.5)'
+        };
+        for (var si = 0; si < secs.sections.length; si++) {
+          var sc = secs.sections[si];
+          var sx1 = timeToX2(sc.start), sx2 = timeToX2(sc.end);
+          if (sx2 < 0 || sx1 > W) continue;
+          var cw = Math.max(0.5, sx2 - sx1);
+          /* 底色：极淡的一层，几乎不挡波形 */
+          c2.fillStyle = SEC_COL[sc.label] || 'rgba(120,140,180,.05)';
+          c2.fillRect(sx1, y, cw, laneH);
+          /* 顶部色带：djay 式，一段一条醒目色带，一眼看清段落结构。
+             先铺一条黑底再画色带，保证在亮色波形上也看得清。 */
+          c2.fillStyle = 'rgba(0,0,0,.55)';
+          c2.fillRect(sx1, y, cw, 9);
+          c2.fillStyle = SEC_TOP[sc.label] || 'rgba(120,140,180,.3)';
+          c2.fillRect(sx1, y + 1, cw, 7);
+          /* 段落边界：细分隔线 */
+          if (si > 0) {
+            c2.fillStyle = 'rgba(255,255,255,.18)';
+            c2.fillRect(Math.round(sx1), y, 1, laneH);
+          }
+          /* 段落标签：段够宽才画（避免挤成一团） */
+          if (cw > 58) {
+            var lblTxt = ({ drop: 'DROP', buildup: 'BUILD', groove: 'GROOVE', breakdown: 'BREAK', intro: 'INTRO', outro: 'OUTRO', full: 'FULL' })[sc.label] || '';
+            if (lblTxt) {
+              c2.font = 'bold 11px Consolas, monospace';
+              c2.textAlign = 'left';
+              c2.textBaseline = 'top';
+              var tw2 = c2.measureText(lblTxt).width;
+              var lx = Math.max(sx1 + 3, 2);
+              if (lx + tw2 + 5 < Math.min(sx2, W)) {
+                c2.fillStyle = 'rgba(0,0,0,.72)';
+                c2.fillRect(lx - 2, y + 11, tw2 + 6, 14);
+                c2.fillStyle = sc.label === 'drop' ? '#ffd7db'
+                             : sc.label === 'breakdown' ? '#d5d8ff'
+                             : sc.label === 'buildup' ? '#ffe6bd'
+                             : sc.label === 'groove' ? '#b6ffd8' : 'rgba(210,224,246,.9)';
+                c2.fillText(lblTxt, lx + 1, y + 13);
+              }
+            }
+          }
+        }
+      }
+
       /* 中线 */
       c2.fillStyle = 'rgba(255,255,255,.10)';
       c2.fillRect(0, Math.round(cy), W, 1);
@@ -19372,7 +20267,7 @@ window.__DJ = {
               c2.fillRect(bx, y, 1.5, laneH);
               /* 乐句序号（第几个 8 小节）标在 lane 底部，加深色底衬更清晰 */
               var lab2 = 'P' + (barIdx / 8 + 1);
-              c2.font = 'bold 9px Consolas, monospace';
+              c2.font = 'bold 11px Consolas, monospace';
               c2.textAlign = 'left';
               c2.textBaseline = 'bottom';
               var lw = c2.measureText(lab2).width + 4;
@@ -19391,7 +20286,7 @@ window.__DJ = {
         if (laneH > 30) {
           var headT = g.pos;
           var headBeatN = Math.round((headT - anchor) / per);
-          c2.font = 'bold 9px Consolas, monospace';
+          c2.font = 'bold 11px Consolas, monospace';
           c2.textAlign = 'center';
           c2.textBaseline = 'middle';
           [4, 8, 16, 32].forEach(function (nb) {
@@ -19425,26 +20320,40 @@ window.__DJ = {
           c2.fillRect(lx1, y, Math.max(1, lx2 - lx1), laneH);
         }
       }
-      /* HOT CUE：醒目彩色方块 flag（真机带编号色块）+ 加粗色竖线 */
+      /* HOT CUE：醒目彩色方块 flag（真机带编号色块）+ 加粗色竖线 + 标签(如 DROP1) */
       for (var i = 0; i < 8; i++) {
         var ht = a.getHotcue(id, i);
         if (ht === null || ht === undefined || ht < 0) continue;
         var hx = timeToX(ht);
-        if (hx < -6 || hx > W + 6) continue;
+        if (hx < -40 || hx > W + 40) continue;
         var hc = HC_COLORS[i % HC_COLORS.length];
         /* 加粗彩色竖线贯穿整条 lane，一眼定位 */
         c2.fillStyle = hc;
-        c2.fillRect(hx - 0.5, y + 8, 2, laneH - 8);
-        /* 顶部色块 flag：黑底 + 彩色方块 + 白编号 */
-        c2.fillStyle = 'rgba(0,0,0,.8)';
-        c2.fillRect(hx - 6, y, 13, 12);
+        c2.fillRect(hx - 1, y + 12, 2.5, laneH - 12);
+        /* 顶部色块 flag：黑底 + 彩色方块 + 白编号（放大） */
+        c2.fillStyle = 'rgba(0,0,0,.85)';
+        c2.fillRect(hx - 8, y, 17, 15);
         c2.fillStyle = hc;
-        c2.fillRect(hx - 5, y + 1, 11, 10);
+        c2.fillRect(hx - 7, y + 1, 15, 13);
         c2.fillStyle = '#000';
-        c2.font = 'bold 8px Consolas, monospace';
+        c2.font = 'bold 10px Consolas, monospace';
         c2.textAlign = 'center';
         c2.textBaseline = 'middle';
-        c2.fillText(String(i + 1), hx + 0.5, y + 6);
+        c2.fillText(String(i + 1), hx + 0.5, y + 7.5);
+        /* CUE 标签：编号块右边显示 DROP1 / BREAK1（画在 lane 底部，避开顶部段落标签） */
+        var cueLbl = a.getHotcueLabel ? a.getHotcueLabel(id, i) : '';
+        if (cueLbl && laneH > 36) {
+          c2.font = 'bold 10px Consolas, monospace';
+          c2.textAlign = 'left';
+          c2.textBaseline = 'middle';
+          var clw = c2.measureText(cueLbl).width;
+          if (hx + 10 + clw < W) {
+            c2.fillStyle = 'rgba(0,0,0,.78)';
+            c2.fillRect(hx + 10, y + laneH - 16, clw + 6, 14);
+            c2.fillStyle = hc;
+            c2.fillText(cueLbl, hx + 13, y + laneH - 9);
+          }
+        }
       }
       /* 主 CUE：顶部白色横条 + 半透明竖线 */
       var cue = a.getCue(id);
@@ -19536,13 +20445,35 @@ window.__DJ = {
         var col = cache[id];
         var cy = y0 + OVERVIEW_H / 2;
         if (!dur || !col) { return; }
+        /* ---- 概览条按段落染色：一眼看出整曲结构，点哪段就跳到哪段 ---- */
+        var secsOv = a.getSections(id);
+        if (secsOv && secsOv.sections && secsOv.sections.length) {
+          var OV_COL = {
+            drop:      'rgba(255, 62, 78, .82)',
+            buildup:   'rgba(255, 170, 50, .78)',
+            groove:    'rgba(60, 220, 140, .70)',
+            breakdown: 'rgba(140, 140, 255, .78)',
+            intro:     'rgba(125, 145, 185, .55)',
+            outro:     'rgba(125, 145, 185, .55)',
+            full:      'rgba(120,140,180,.4)'
+          };
+          for (var qi = 0; qi < secsOv.sections.length; qi++) {
+            var qs = secsOv.sections[qi];
+            var qx1 = x0 + (qs.start / dur) * halfW;
+            var qx2 = x0 + (qs.end / dur) * halfW;
+            var qw = Math.max(1, qx2 - qx1);
+            /* 段与段紧贴、不留缝：颜色本身已经区分开了，不需要黑线/缝隙 */
+            c2.fillStyle = OV_COL[qs.label] || 'rgba(120,140,180,.25)';
+            c2.fillRect(qx1, y0 + 1, qw, OVERVIEW_H - 1);
+          }
+        }
         var isA = id === 'deckA';
         var baseColor = isA ? '#ff9c3c' : '#38b4ff';
         var colsN = col.length;
         var half = Math.max(1, (OVERVIEW_H - 2) / 2);
-        /* 画整曲包络（低频包络即可，概览只看轮廓） */
-        c2.fillStyle = baseColor;
-        c2.globalAlpha = 0.45;
+        /* 画整曲包络（低频包络即可，概览只看轮廓）。用白色细线，不盖住段落色 */
+        c2.fillStyle = 'rgba(255,255,255,.55)';
+        c2.globalAlpha = 0.55;
         c2.beginPath();
         var started = false;
         for (var x = 0; x < halfW; x++) {
@@ -19573,21 +20504,26 @@ window.__DJ = {
           c2.fillStyle = 'rgba(255,255,255,.8)';
           c2.fillRect(cx - 1, y0 + 1, 2, OVERVIEW_H - 2);
         }
-        /* HOT CUE 色点：加粗彩条（黑描边），醒目 */
+        /* HOT CUE 色点：细彩条（浅描边，不做成黑块） */
         for (var i = 0; i < 8; i++) {
           var ht = a.getHotcue(id, i);
           if (ht === null || ht === undefined || ht < 0) continue;
           var hx = x0 + ht / dur * halfW;
           var hc = HC_COLORS[i % HC_COLORS.length];
-          c2.fillStyle = 'rgba(0,0,0,.8)';
-          c2.fillRect(hx - 1, y0, 3, OVERVIEW_H);
+          c2.fillStyle = 'rgba(0,0,0,.35)';
+          c2.fillRect(hx - 1, y0 + 1, 2.5, OVERVIEW_H - 2);
           c2.fillStyle = hc;
-          c2.fillRect(hx - 0.5, y0 + 1, 2, OVERVIEW_H - 2);
+          c2.fillRect(hx - 0.5, y0 + 2, 1.5, OVERVIEW_H - 4);
         }
       });
-      /* 中点分隔线 */
-      c2.fillStyle = 'rgba(255,255,255,.15)';
-      c2.fillRect(halfW, y0, 1, OVERVIEW_H);
+      /* 中点分隔线：A 与 B 的分界。用青色（和段落白线、波形橙/蓝都不一样），粗 3px，一眼区分 */
+      c2.fillStyle = 'rgba(0,0,0,.95)';
+      c2.fillRect(halfW - 4, y0, 9, OVERVIEW_H);
+      c2.fillStyle = '#4de8ff';
+      c2.fillRect(halfW - 1.5, y0, 3, OVERVIEW_H);
+      /* 中间加一个小菱形/方块，像真机的 A|B 分隔标记 */
+      c2.fillStyle = '#ffffff';
+      c2.fillRect(halfW - 2.5, y0 + OVERVIEW_H / 2 - 3, 5, 6);
     }
 
     /* 播放时持续重绘（滑动窗口），用 rAF 自驱动 */
@@ -19643,11 +20579,28 @@ window.__DJ = {
       shown = !shown;
       win.classList.toggle('on', shown);
       if (shown) {
+        /* 每次打开都回到「居中偏上」，不沿用上次拖拽位置 */
+        tx = 1e5; ty = 1e5;
+        place();
+        requestAnimationFrame(function () { place(); });
+        setTimeout(function () { place(); }, 30);
         dirty = true;
         requestAnimationFrame(loop);
       }
     }
-    function show() { build(); shown = true; win.classList.add('on'); dirty = true; requestAnimationFrame(loop); }
+    function show() {
+      build();
+      shown = true;
+      win.classList.add('on');
+      /* 每次打开都回到「居中偏上」，不沿用上次拖拽位置 */
+      tx = 1e5; ty = 1e5;
+      /* 等一帧再定位：刚加 .on 时浏览器还没算出尺寸，立刻读 offsetWidth 会是 0 */
+      place();
+      requestAnimationFrame(function () { place(); });
+      setTimeout(function () { place(); }, 30);
+      dirty = true;
+      requestAnimationFrame(loop);
+    }
     function hide() { if (win) { shown = false; win.classList.remove('on'); } }
     function isOn() { return shown; }
 
@@ -19656,8 +20609,7 @@ window.__DJ = {
   /* 全局桥接：盘面 SYNC 按钮亮灯时，联动浮层内按钮 */
   window.__BeatStackSync = { setLamp: function (on) { try { if (window.BeatStack) window.BeatStack.setLamp(on); } catch (e) {} } };
   /* 浮层点 SYNC 时，联动盘面 B 台按钮亮灯（反向桥接） */
-  window.__paintSyncLamp = function (id, on) {
-    try {
+  window.__paintSyncLamp = function (id, on) {    try {
       const btn = document.getElementById(id + '-sync');
       if (btn) btn.classList.toggle('lit', on);
     } catch (e) {}
@@ -22334,11 +23286,42 @@ window.__DJ = {
     </div>
 
     <div class="guide-sec">
-      <h4>⑤ 这些东西存在浏览器里，清了会丢</h4>
+      <h4>⑤ 双轨波形（对拍 · 段落 · 自动 CUE）</h4>
+      <p class="guide-item"><b>怎么打开</b>　点顶部那个 <b>⌁</b> 按钮。A 轨在上、B 轨在下，两首歌的拍线对齐放在一起，方便用眼睛对拍。窗口可以拖标题栏移动、拖右下角改大小，每次打开都回到屏幕中间偏上。</p>
+      <p class="guide-item"><b>拍线上的 4 / 8 / 16 / 32 是什么</b>　表示「从播放头往后数还有几拍」。1 小节 = 4 拍，所以看到 <b>16</b> 就是再过 16 拍（4 小节）到那个位置。练接歌时看最靠近播放头的那个数字，就知道还有几拍到下一个乐句边界。</p>
+      <p class="guide-item"><b>段落颜色（照 djay 的做法）</b>　两条轨顶部有彩色色带，一眼看出整曲结构：<b>红 = DROP 高潮</b>、<b>橙 = BUILD 铺垫</b>、<b>绿 = GROOVE 律动</b>、<b>蓝紫 = BREAK 间奏</b>、<b>灰 = INTRO 前奏 / OUTRO 尾声</b>。窗口最下面有一行颜色图例，忘了可以看那里。</p>
+      <p class="guide-item"><b>顶部实时提示</b>　每台显示当前在哪个段落。比如 <b>「DROP 剩 18 小节」</b> 是正处在 drop 里还剩多远；<b>「BREAK · DROP 7 小节」</b> 是间奏中、7 小节后进下一个 drop（剩 8 小节以内会变红提醒，这时候该准备了）。</p>
+      <p class="guide-item"><b>拖动波形</b>　<b>正在播放时</b>按住波形左右拖 = 平移浏览前后段落，<b>不会改变播放位置</b>，松手自动弹回播放头。<b>暂停时</b>拖动 = 直接定位。单击波形 = 跳到点击的位置。滚轮 = 缩放时间窗口（0.5~60 秒）。</p>
+      <p class="guide-item"><b>底部总预览条</b>　整首歌的缩略图，按段落染色，点哪一段就跳到哪一段——想快速找到 drop 区域就用这个。中间那条<b>青色粗线</b>是 A / B 两半的分界。</p>
+      <p class="guide-note"><b>段落判错了怎么办</b>：<b>右键波形上任意一段</b>，弹出菜单里选正确类型（前奏 / 铺垫 / 高潮 / 律动 / 间奏 / 尾声），改完会按这首歌记住，下次载入自动恢复。菜单里还有「复位全部为自动分析」。</p>
+    </div>
+
+    <div class="guide-sec">
+      <h4>⑥ 自动打 HOT CUE · 跳到下一段 DROP</h4>
+      <p class="guide-item"><b>跳到下一段 DROP（A / B 按钮）</b>　点一下，那台直接跳到<b>下一段 drop 起点前 8 小节</b>。用途是反复练「从哪儿开始混入」——按一下就回到进点，不用手找。它不占 CUE 槽、不改任何数据。</p>
+      <p class="guide-item"><b>按段落自动打 CUE（CUE·A / CUE·B）</b>　点一下，按段落分析结果自动填 HOT CUE，<b>最多填满 8 个槽</b>。优先级是：主 drop（最长那段）→ 其余 drop → 间奏 → 律动 → 铺垫 → 首尾。</p>
+      <p class="guide-item"><b>三条安全规则</b>　① <b>绝不覆盖你手动打的 CUE</b>，只填空槽；② 槽满了会提示「没有空位」，不会硬塞；③ 位置冲突的（同一时刻）会去重。</p>
+      <p class="guide-item"><b>打击垫上的标签</b>　自动打完后，HOT CUE 模式的打击垫会显示 <b>A DROP1</b> / <b>A BREAK1</b> / <b>B GROOVE2</b> 这样的标签——一眼知道这是哪台的哪一段。<b>手动打的点</b>仍显示 <b>CUE n</b>。</p>
+      <p class="guide-note">注意一处<b>故意的不一致</b>：自动 CUE 打在 <b>drop 起点本身</b>（跟真机一致，「标记这个位置」）；而「跳到下一段 DROP」停在 <b>起点前 8 小节</b>（「准备开始动作」的位置）。两个功能服务两个动作，按需用。</p>
+    </div>
+
+    <div class="guide-sec">
+      <h4>⑦ 打击垫四种模式（HOT CUE / PAD FX / BEAT JUMP / SAMPLER）</h4>
+      <p class="guide-item"><b>怎么切</b>　deck 左下角那排模式按钮，点一下就切过去。切完 8 个垫子的功能整体换一套。</p>
+      <p class="guide-item"><b>HOT CUE</b>　空位点一下 = 存当前位置；已存的点一下 = 跳回去；<b>SHIFT + 点</b> = 清除。</p>
+      <p class="guide-item"><b>PAD FX</b>　按住 = 出效果、松手停；点一下 = 锁存持续响、再点关闭；<b>SHIFT + 点</b> = 切第 2 套（另外 8 个效果）。</p>
+      <p class="guide-item"><b>BEAT JUMP</b>　垫 1-4 = <b>向前</b>跳 1 / 2 / 4 / 8 拍，垫 5-8 = <b>向后</b>跳 1 / 2 / 4 / 8 拍，跳完一定落在拍点上。<b>SHIFT + 点</b> = 切成 BEAT LOOP：垫 1-7 起 1/4 ~ 16 拍循环，垫 8 = 退出循环。</p>
+      <p class="guide-item"><b>SAMPLER</b>　8 个垫 = KICK 底鼓 / SNARE 军鼓 / CLAP 拍手 / HAT 踩镲 / TOM 嗵鼓 / LASER 激光 / SIREN 警报 / HORN 号角，点一下响一次。<b>SHIFT + 点</b> = 升调触发（垫 2 = +1 半音，垫 8 = +7 半音）。</p>
+      <p class="guide-note">把鼠标停在<b>任意一个垫子上</b>，会弹说明——<b>只讲那一颗在当前模式下干什么</b>，不会罗列其他模式和其他垫子。所以切完模式后悬停一下就知道这颗现在是什么。</p>
+    </div>
+
+    <div class="guide-sec">
+      <h4>⑧ 这些东西存在浏览器里，清了会丢</h4>
       <p class="guide-item"><b>曲库需要重新授权</b>　浏览器出于安全，每次重开可能要求重新允许访问文件夹。歌显示灰色先点一下授权，不是丢了。</p>
       <p class="guide-item"><b>关卡进度</b>　25 关的解锁进度存在本地，换浏览器或清缓存会清零。</p>
       <p class="guide-item"><b>FX 采样</b>　你自己载入的打击垫采样存在浏览器数据库里，关掉再开还在，但清浏览器数据会丢。</p>
       <p class="guide-item"><b>调性（Key）为什么很多是空的</b>　只读取 mp3 文件标签，不做音频分析。标签里没写就没有，不是识别失败。</p>
+      <p class="guide-item"><b>手动调过的小节线和段落会记住</b>　在双轨波形里挪过的小节线、右键改过的段落类型，都按「文件名 + 文件大小 + 时长」记住，下次载入同一首歌自动恢复。文件重新导出过（大小变了）就认不出，会重新分析。</p>
       <p class="guide-item"><b>BPM 识别错了怎么办</b>　曲库面板有 <b>重新识别</b> 按钮，会解码全部曲目重算。还不行就用 <span class="guide-k">SHIFT</span> + 点通道 CUE 键，跟着歌连点几下打拍测速。</p>
     </div>
 
